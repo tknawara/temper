@@ -23,8 +23,8 @@ fetched here; do not claim pixel parity or invent its implementation libraries.
 - Green does not substitute for text labels. Sanitize terminal control sequences
   in user output, paths and catalogue messages before rendering them.
 
-The Rust CLI uses `indicatif` progress and a shared `miette` source-diagnostic
-adapter. These are Temper choices, not claims about Gripsack internals. Typed
+The Rust CLI implements terminal progress in `progress.rs` and captured source/
+byte rendering in `render.rs`; it does not depend on Gripsack's renderer. Typed
 domain errors and a single presentation boundary keep styling separate from facts.
 
 ## Diagnostic data
