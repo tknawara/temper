@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "id": "git-loose-objects",
+  "version": "0.1.0",
+  "title": "Build a Git-compatible loose blob store",
+  "summary": "Five original stages for byte-preserving content-addressed storage; a Git subset, not a complete Git clone.",
+  "platform": "linux-x86_64",
+  "sources": "SOURCES.md",
+  "tester": {
+    "argv": [
+      "python3",
+      "{pack}/tests/run.py",
+      "--request",
+      "{run}/request.json",
+      "--result",
+      "{run}/result.json"
+    ],
+    "timeout_seconds": 45
+  },
+  "profiles": {
+    "python": {
+      "starter": "starters/python",
+      "build": [
+        "python3",
+        "{pack}/tools/build.py",
+        "python",
+        "{workspace}",
+        "{artifact}"
+      ],
+      "run": [
+        "python3",
+        "{artifact}/main.py"
+      ],
+      "validation": "required"
+    },
+    "rust": {
+      "starter": "starters/rust",
+      "build": [
+        "python3",
+        "{pack}/tools/build.py",
+        "rust",
+        "{workspace}",
+        "{artifact}"
+      ],
+      "run": [
+        "{artifact}/tinygit"
+      ],
+      "validation": "required"
+    }
+  },
+  "stages": [
+    {
+      "id": "s01",
+      "title": "Initialize a repository",
+      "minutes": 20,
+      "requires": [],
+      "spec": "stages/s01/spec.md",
+      "hints": "stages/s01/hints.json",
+      "explanation": "stages/s01/explanation.md",
+      "tests": [
+        "init-layout",
+        "init-preserves-existing"
+      ],
+      "solutions": {
+        "python": "solutions/python/s01",
+        "rust": "solutions/rust/s01"
+      },
+      "page": "pages/s01.html",
+      "diagram": "diagrams/s01.svg"
+    },
+    {
+      "id": "s02",
+      "title": "Compute a Git blob identifier",
+      "minutes": 30,
+      "requires": [
+        "s01"
+      ],
+      "spec": "stages/s02/spec.md",
+      "hints": "stages/s02/hints.json",
+      "explanation": "stages/s02/explanation.md",
+      "tests": [
+        "hash-empty",
+        "hash-binary",
+        "hash-no-side-effects"
+      ],
+      "solutions": {
+        "python": "solutions/python/s02",
+        "rust": "solutions/rust/s02"
+      },
+      "page": "pages/s02.html",
+      "diagram": "diagrams/s02.svg"
+    },
+    {
+      "id": "s03",
+      "title": "Write a compressed loose object",
+      "minutes": 35,
+      "requires": [
+        "s02"
+      ],
+      "spec": "stages/s03/spec.md",
+      "hints": "stages/s03/hints.json",
+      "explanation": "stages/s03/explanation.md",
+      "tests": [
+        "write-format",
+        "write-idempotent",
+        "write-needs-repo"
+      ],
+      "solutions": {
+        "python": "solutions/python/s03",
+        "rust": "solutions/rust/s03"
+      },
+      "page": "pages/s03.html",
+      "diagram": "diagrams/s03.svg"
+    },
+    {
+      "id": "s04",
+      "title": "Read stored blob bytes",
+      "minutes": 30,
+      "requires": [
+        "s03"
+      ],
+      "spec": "stages/s04/spec.md",
+      "hints": "stages/s04/hints.json",
+      "explanation": "stages/s04/explanation.md",
+      "tests": [
+        "read-binary",
+        "read-empty",
+        "read-missing",
+        "read-invalid-oid"
+      ],
+      "solutions": {
+        "python": "solutions/python/s04",
+        "rust": "solutions/rust/s04"
+      },
+      "page": "pages/s04.html",
+      "diagram": "diagrams/s04.svg"
+    },
+    {
+      "id": "s05",
+      "title": "Detect corrupted objects",
+      "minutes": 40,
+      "requires": [
+        "s04"
+      ],
+      "spec": "stages/s05/spec.md",
+      "hints": "stages/s05/hints.json",
+      "explanation": "stages/s05/explanation.md",
+      "tests": [
+        "reject-hash-mismatch",
+        "reject-length-mismatch",
+        "reject-type",
+        "reject-truncated-zlib",
+        "reject-zlib-tail"
+      ],
+      "solutions": {
+        "python": "solutions/python/s05",
+        "rust": "solutions/rust/s05"
+      },
+      "page": "pages/s05.html",
+      "diagram": "diagrams/s05.svg"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "rust-wrong-head", "profile": "rust",
+      "path": "mutants/rust-wrong-head", "stage": "s01",
+      "kill_tests": ["init-layout"]
+    },
+    {
+      "id": "rust-hash-raw-payload", "profile": "rust",
+      "path": "mutants/rust-hash-raw-payload", "stage": "s02",
+      "kill_tests": ["hash-empty"]
+    },
+    {
+      "id": "rust-store-uncompressed", "profile": "rust",
+      "path": "mutants/rust-store-uncompressed", "stage": "s03",
+      "kill_tests": ["write-format"]
+    },
+    {
+      "id": "rust-append-newline", "profile": "rust",
+      "path": "mutants/rust-append-newline", "stage": "s04",
+      "kill_tests": ["read-binary", "read-empty"]
+    },
+    {
+      "id": "rust-skip-identity-check", "profile": "rust",
+      "path": "mutants/rust-skip-identity-check", "stage": "s05",
+      "kill_tests": ["reject-hash-mismatch"]
+    },
+    {
+      "id": "wrong-head",
+      "profile": "python",
+      "path": "mutants/wrong-head",
+      "stage": "s01",
+      "kill_tests": [
+        "init-layout"
+      ]
+    },
+    {
+      "id": "hash-raw-payload",
+      "profile": "python",
+      "path": "mutants/hash-raw-payload",
+      "stage": "s02",
+      "kill_tests": [
+        "hash-empty"
+      ]
+    },
+    {
+      "id": "store-uncompressed",
+      "profile": "python",
+      "path": "mutants/store-uncompressed",
+      "stage": "s03",
+      "kill_tests": [
+        "write-format"
+      ]
+    },
+    {
+      "id": "append-newline",
+      "profile": "python",
+      "path": "mutants/append-newline",
+      "stage": "s04",
+      "kill_tests": [
+        "read-binary",
+        "read-empty"
+      ]
+    },
+    {
+      "id": "skip-identity-check",
+      "profile": "python",
+      "path": "mutants/skip-identity-check",
+      "stage": "s05",
+      "kill_tests": [
+        "reject-hash-mismatch"
+      ]
+    }
+  ],
+  "author_checks": [
+    {
+      "id": "git-oracle",
+      "argv": [
+        "python3",
+        "{pack}/tools/oracle_check.py"
+      ]
+    }
+  ]
+}

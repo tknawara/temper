@@ -1,0 +1,5 @@
+[
+  "Make directory creation idempotent.",
+  "Treat HEAD creation separately from directory creation.",
+  "Only write a default HEAD when the file does not already exist."
+]

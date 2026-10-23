@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "mechanical_refinement": false,
+  "review": {
+    "reviewer": "CoreFormal implementation/source review",
+    "basis": "Reviewed submission.rs, journal.rs and Transactions owner's receipt/index/recovery contract; gate binds all exact implementation sources and exercises actual CLI failpoints.",
+    "findings": [
+      "Prepare is volatile capture under the workspace lock, not the durable prepared journal phase. JournalPrepare follows a passing test and revalidation.",
+      "Reference is the irreversible Git CAS. RecordReference is a separate durable journal update. Crash between them is recovered using actual ancestry, not the journal phase alone.",
+      "The pure advance kernel computes prospective progress before publication. This is not authoritative completion until CAS; reconciliation publishes the precomputed tracked progress only after reference validation.",
+      "Editors may race after the last source check. The isolated commit tree still contains exactly the tested snapshot; newer worktree bytes are preserved. Refusing every possible late editor write is not claimed.",
+      "ExternalHead abstracts append-only commits on the recorded branch, not arbitrary reset or branch deletion. Git acquires HEAD.lock internally during CAS; Temper acquires it after CAS and during recovery/reconciliation, never while testing. Ordinary branch switches during tests remain possible and are revalidated. Post-CAS HEAD/reference checks under that lock prevent reconciling into a different branch. The model does not prove these Git/OS adapters.",
+      "Checkpoint commits are deliberately outside completion transitions and never call the advancing path.",
+      "The model conservatively permits continuation of captured/tested volatile phases after crash/retry; production loses those volatile phases and recovers from the four durable journal boundaries. This adds model behaviors rather than claiming an exact crash-state refinement.",
+      "Recovery may adopt already-materialized newer committed progress after validating every referenced completion; the model abstracts that branch through authoritative current/completed state, not a separate filesystem transition.",
+      "The Git index lock serializes cooperating Git index writers; the model conservatively permits independent index generation changes and requires observed changes be rejected. Lock ownership/reclamation is an unproved OS adapter."
+    ]
+  },
+  "variables": {
+    "owner": "workspace::lock, git::ReferenceLock and git::IndexLock ownership; actors are competing Temper invocations",
+    "phase": "journal::Record.phase, with captured/tested as volatile pre-journal states",
+    "alive": "process lifetime; journal failpoints exercise error-return interruption and TEMPER_FAILPOINT_ACTION=kill exercises abrupt SIGKILL without destructors; process signaling remains an OS adapter",
+    "serial": "journal::Record.id / receipt.submission_id, finite abstract identifiers",
+    "selected": "receipt.stage_index and workspace progress.current captured before tests",
+    "candidate": "RunReport.candidate_digest and immutable run_dir/workspace snapshot",
+    "capturedPack": "project.pack_digest / receipt.pack_digest",
+    "capturedIndex": "Record.index_fingerprint / IndexLock.fingerprint",
+    "capturedHead": "InitialState.parent / Record.parent and Record.reference",
+    "observed": "validated protocol TestResult.tests exact expected set",
+    "passed": "protocol acceptance plus RunReport.status == Pass",
+    "work": "workspace::source_digest over declared learner paths",
+    "index": "actual Git index fingerprint, independent actor generation",
+    "head": "Git reference object identity, abstract monotone generation for the bounded append-only model",
+    "objects": "git::commit immutable objects containing tracked receipts and source tree",
+    "referenced": "historical successful CAS receipts; recovery separately checks current recorded branch and HEAD ancestry",
+    "completed": "referenced tracked progress.completed, not successful test reports",
+    "advances": "abstract per-stage completion count, checked by unique ordinal and receipt validation",
+    "current": "referenced progress.current / workspace cached progress after reconcile"
+  },
+  "actions": [
+    {"model": "Prepare(a)", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "fn begin("}], "event": "input.identities", "failpoint": null},
+    {"model": "TestSuccess", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "report.status != Status::Pass"}], "event": "attempt.end", "failpoint": null},
+    {"model": "TestFailure", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "\"submitted\":false"}], "event": "attempt.end", "failpoint": null},
+    {"model": "JournalPrepare", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "journal::boundary(ws, &mut record, Phase::Prepared)"}], "event": "submission.journal", "failpoint": "prepared"},
+    {"model": "CreateCommit", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "git::commit("}, {"file": "crates/temper-runtime/src/submission.rs", "anchor": "receipt::validate(ws, &commit, &path)"}], "event": "submission.journal", "failpoint": "commit-created"},
+    {"model": "Reference", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "git::compare_and_swap("}], "event": null, "failpoint": null},
+    {"model": "RecordReference", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "journal::boundary(ws, &mut record, Phase::RefUpdated)"}], "event": "submission.journal", "failpoint": "ref-updated"},
+    {"model": "Finalize", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "fn reconcile("}, {"file": "crates/temper-core/src/kernels.rs", "anchor": "pub fn advance("}], "event": "submission.journal", "failpoint": "state-finalized"},
+    {"model": "Finish", "production": [{"file": "crates/temper-runtime/src/journal.rs", "anchor": "StateFinalized"}], "event": "submission.journal", "failpoint": "state-finalized"},
+    {"model": "ExternalEdit", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "workspace::source_digest(ws)?"}], "event": null, "failpoint": null},
+    {"model": "ExternalIndex", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "index.unchanged()?"}], "event": null, "failpoint": null},
+    {"model": "ExternalHead", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "git::head(&ws.root)?"}], "event": null, "failpoint": null},
+    {"model": "AbortChanged", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "fn revalidate("}], "event": null, "failpoint": null},
+    {"model": "Crash", "production": [{"file": "crates/temper-runtime/src/journal.rs", "anchor": "TEMPER_FAILPOINT"}], "event": "submission.journal", "failpoint": "all four durable boundaries"},
+    {"model": "Retry", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "recover_locked(ws)?"}], "event": "submission.recovered", "failpoint": null},
+    {"model": "Recover", "production": [{"file": "crates/temper-runtime/src/submission.rs", "anchor": "fn recover_locked("}, {"file": "crates/temper-runtime/src/submission.rs", "anchor": "git::ancestor("}], "event": "submission.recovered", "failpoint": null}
+  ],
+  "execution": {
+    "model_trace": "TLC witness.cfg and recovery.cfg produce real normal and crash/recovery completion counterexamples, parsed into advance inputs and replayed by core/tests/correspondence.rs; retry is applied again and must not advance twice.",
+    "runtime": "dev/cli_checks.py --binary TEMPER_BIN --gate correspondence executes four durable-boundary error-return interruptions and four abrupt_recovery SIGKILL scenarios, lock ownership recovery, stale inputs, unrelated changes and retry recovery.",
+    "unproved_gap": "Correspondence anchors and trace replay are regression evidence, not a Rust/TLA refinement theorem or proof of Git/filesystem/process adapters."
+  }
+}

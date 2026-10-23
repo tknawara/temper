@@ -1,0 +1,5 @@
+[
+  "Resolve the object path only after validating the identifier.",
+  "Split the decompressed bytes at the first NUL.",
+  "Write the payload with a binary output API; printing text adds or transforms bytes."
+]

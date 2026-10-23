@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Run isolated optional nonroot development tooling."""
+
+import sys
+
+from compose_impl import main
+from common import install_signal_handlers
+
+try:
+    install_signal_handlers()
+    main()
+except KeyboardInterrupt:
+    raise SystemExit(130) from None
+except Exception as error:
+    print(f"temper compose: {error}", file=sys.stderr)
+    raise SystemExit(1) from None

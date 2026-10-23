@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "claims": ["F1", "F2", "F3", "F4", "F5", "F6"],
+  "gate_claims": {
+    "model": ["F3", "F4", "F5"],
+    "proof": ["F3", "F4", "F5"],
+    "verify": ["F1", "F2", "F4"],
+    "correspondence": ["F3", "F4", "F5"]
+  },
+  "receipt_reuse_boundary": "F6 belongs to the production Python dev/gates.py receipt adapter and its identity/invalidation tests, not to Verus. No unused Rust mathematical copy is shipped. formal.py always executes fresh and never reuses a cached pass.",
+  "commands": {
+    "model": "python3 dev/formal.py model",
+    "proof": "python3 dev/formal.py proof",
+    "verify": "python3 dev/formal.py verify",
+    "correspondence": "TEMPER_BIN=/absolute/path/to/candidate/temper python3 dev/formal.py correspondence",
+    "environment": "TLC_JAR, TLAPM, VERUS, VERUS_Z3_PATH select pinned tools; TEMPER_EVIDENCE_DIR selects output. Docker formal-toolchain provisions the checksum-pinned distributions declared below.",
+    "receipts": "Fresh execution only; no cached pass reuse. Receipt complete is set only after all named obligations/negative controls and source-stability checks pass. Release aggregation must additionally bind artifact_sha256 to the qualified executable."
+  },
+  "tools": {
+    "rust": "1.98.0",
+    "verus": "0.2026.09.06.8dea4a2",
+    "verus_commit": "8dea4a2196ebf99449fe2f141a2fb30acae3f17c",
+    "vstd": "=0.0.0-2026-09-06-0133",
+    "z3": "4.16.0",
+    "tlc_jar_sha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88",
+    "tlaps_revision": "901ae51",
+    "tlaps_bundle_sha256": "b3c2554d3dd2198772ea8c814639a024fe9c390eac0ec25f4f444ad446a7dd28",
+    "tlaps_release_commit": "901ae51ed5224f88d43a1a02969cd9be4ed1b48d",
+    "tlaps_asset_id": 647831989,
+    "tlaps_release_metadata": "https://api.github.com/repos/tlaplus/tlapm/releases/tags/1.6.0-pre"
+  },
+  "assumptions": [
+    "Git commit-object construction and compare-and-swap reference update are individually atomic; durable journal writes survive crash after their acknowledged boundary.",
+    "A captured candidate and pack identity are collision-resistant hashes; adapters correctly compare exact bytes, test sets and diagnostics before setting kernel booleans.",
+    "The workspace lock serializes Temper actors but does not exclude independent editors or Git index/HEAD writes.",
+    "The model's head generation changes represent append-only external Git commits. History rewrite, branch deletion, Git corruption, garbage collection and hostile receipt forgery are outside this model; runtime must refuse unverifiable ancestry, never infer success from the model.",
+    "Referenced records represent historical successful CAS publication, not a promise that external users will retain a branch forever.",
+    "Atomic filesystem replacement, fsync, Git internals, process isolation, compiler, solver, Verus erasure and TLA semantics are trusted boundaries.",
+    "Safety only: no fairness, permanent storage availability or eventual completion is assumed or proved. Legitimate completion reachability is checked by a deliberately false NoCompletion invariant.",
+    "UTF-8 character boundaries, diagnostic evidence ownership, protocol parsing and the rich filesystem/process adapters are tested, not proved by the range kernel."
+  ],
+  "trusted_functions": [],
+  "model_matrix": {
+    "small": {"actors": 1, "stages": 1, "generations": 1, "submissions": 1},
+    "concurrent": {"actors": 2, "stages": 2, "generations": 2, "submissions": 2}
+  },
+  "negative_controls": {
+    "identity": "IdentitySafety",
+    "double": "AtMostOnce",
+    "premature": "CompletionSafety",
+    "witness": "NoCompletion",
+    "recovery": "NoCompletion"
+  },
+  "refinement_status": "Reviewed correspondence plus executable replay and real failure injection; not a mechanically proved Rust refinement."
+}

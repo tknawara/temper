@@ -1,0 +1,5 @@
+[
+  "The directory fanout comes from the object identifier, not from the payload.",
+  "Compress the complete object representation, including its header.",
+  "Test writing twice and compare existing on-disk bytes before and after."
+]

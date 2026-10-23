@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Export an actual static binary from the admitted owned BuildKit daemon."""
+
+import json
+import sys
+
+from build_impl import main
+from common import STATE, atomic_json, install_signal_handlers
+
+try:
+    install_signal_handlers()
+    main()
+except KeyboardInterrupt:
+    failure = {"schema_version": 1, "status": "interrupted", "operation": "build"}
+    atomic_json(STATE / "last-build-error.json", failure)
+    print(json.dumps(failure), file=sys.stderr)
+    raise SystemExit(130) from None
+except Exception as error:
+    failure = {
+        "schema_version": 1,
+        "status": "failed",
+        "operation": "build",
+        "error": str(error),
+    }
+    atomic_json(STATE / "last-build-error.json", failure)
+    print(json.dumps(failure), file=sys.stderr)
+    raise SystemExit(1) from None

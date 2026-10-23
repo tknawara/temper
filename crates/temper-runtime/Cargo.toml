@@ -1,0 +1,30 @@
+[package]
+name = "temper-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+temper-core.workspace = true
+temper-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+hex.workspace = true
+base64.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+fs2.workspace = true
+walkdir.workspace = true
+tempfile.workspace = true
+rusqlite.workspace = true
+nix.workspace = true
+ctrlc.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+semver.workspace = true
+scraper.workspace = true
+
+[lints]
+workspace = true

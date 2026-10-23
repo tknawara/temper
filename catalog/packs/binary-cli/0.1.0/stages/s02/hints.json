@@ -1,0 +1,5 @@
+[
+  "How can you distinguish no input from a two-byte header that declares a zero-length payload? Validate the header before looking for a payload.",
+  "The left header byte counts groups of 256. Compare the number of remaining bytes with the declared length, using equality rather than only a lower bound.",
+  "Validate the complete finite frame before the first payload write. Python int.from_bytes with explicit big byte order or Rust u16::from_be_bytes decodes the two-byte header; slicing selects the payload after validation."
+]

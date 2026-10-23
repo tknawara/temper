@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bytepipe · s01</title><link rel="stylesheet" href="style.css"></head>
+<body><header><a href="s01.html">Bytepipe</a><nav aria-label="Stages"><a href="s01.html">1 · Copy bytes</a><a href="s02.html">2 · Decode a frame</a></nav></header><main><h1>Copy bytes without interpretation</h1>
+<p>30 minutes • evening 1 • objective: implement a byte-preserving command whose exit status and error stream are unambiguous.</p>
+<h2 id="prerequisites">Before you start</h2>
+<p>You need functions, conditions, and basic command-line arguments. A process receives separate streams for input, ordinary output, and diagnostics: stdin, stdout, and stderr. A shell pipe connects one process&#x27;s stdout to another&#x27;s stdin. Your command&#x27;s output may be data for another program, so even a friendly extra message can corrupt it.</p>
+<h2 id="bytes">Bytes are data, not lines</h2>
+<p>A byte is an integer from 0 to 255. A bytes sequence can contain NUL (00), a line feed (0a), and values such as ff that are not standalone UTF-8 characters. Text I/O interprets bytes as characters and may translate newlines. Binary I/O preserves their values. For this stage the content is opaque: the program does not need to understand it.</p>
+<p>EOF is the end of the input stream, not a byte inside it. A NUL is ordinary data. A final LF is data too: preserve it if present, and do not invent it if absent. Empty input is a valid sequence of zero bytes, not an error.</p>
+<h2 id="example">Worked example</h2>
+<p>Input hex: <code>41 00 ff 0d 0a</code>. These are five bytes: ASCII A, NUL, ff, carriage return, and line feed. Reading through EOF yields five byte values. Writing that same sequence must yield stdout hex <code>41 00 ff 0d 0a</code>, exit 0, and no stderr bytes. The hex notation is for explanation; the program receives raw bytes, not the printable characters &quot;41&quot;.</p>
+<h2 id="diagram">Follow the bytes</h2>
+<figure><img src="../diagrams/s01.svg" alt="Five unchanged bytes pass from stdin to stdout. EOF stops reading; it is not included in the data."></figure>
+<p>The diagram separates the byte sequence from the EOF event. The top and bottom rows have the same five bytes in the same order. The middle operation adds no encoding, line splitting, or formatting.</p>
+<h2 id="contract">Acceptance contract</h2>
+<ul>
+<li>Invocation: <code>bytepipe copy</code> means exactly one argument, <code>copy</code>.</li>
+<li>Read finite stdin until EOF. For every supported input, stdout must equal stdin byte for byte; never append, remove, decode, normalize, or reorder bytes.</li>
+<li>Success: exit 0 and zero stderr bytes. Empty stdin is success with zero stdout bytes.</li>
+<li>Missing command, an unknown command, or any extra argument: exit 2, zero stdout bytes, and exactly <code>bytepipe: usage\n</code> on stderr (ASCII with one LF).</li>
+<li>Only <code>copy</code> is required in stage 1. Stage 2 later adds <code>unframe</code>; cumulative stage 1 tests do not assert that future command is invalid.</li>
+<li>Create, remove, or modify no entries in the current working directory. The program may use its inherited input/output streams.</li>
+<li>Supported input domain: 0 through 65,537 bytes inclusive, delivered on stdin and followed by EOF. Broken pipes, OS I/O errors, and larger inputs are outside this exercise.</li>
+<li>All argument errors use the usage contract even if input bytes are present. No prompts, progress messages, or debug output belong on stdout.</li>
+</ul>
+<h2 id="practice">Try it locally</h2>
+<p>From your learner directory, create a binary fixture without putting NUL bytes into shell arguments:</p>
+<pre><code>python3 -c &quot;import sys; sys.stdout.buffer.write(bytes.fromhex(&#x27;41 00 ff 0d 0a&#x27;))&quot; &gt; input.bin
+python3 main.py copy &lt; input.bin &gt; output.bin
+od -An -tx1 output.bin</code></pre>
+<p>The od display should contain <code>41 00 ff 0d 0a</code>. The shell redirects and the fixture command create these local files; bytepipe itself must not. Also try an empty file and a file with no final newline. Run the stage tests before continuing.</p>
+<h2 id="mistake">Common mistake</h2>
+<p>A text-oriented implementation can look correct for <code>hello</code> yet fail for ff or CRLF. Likewise, print(data) formats an object and appends a newline. Compare raw captured bytes; do not repair a comparison by stripping whitespace.</p>
+<h2 id="self-check">Check your understanding</h2>
+<p>For input hex <code>41 00 ff 0d 0a</code>, which byte ends reading? How many stdout bytes should the program emit? Explain why the answer differs from reading one line of text.</p><h2 id="hints">Progressive hints</h2><details><summary>Hint 1</summary><p>Which input values would become different if you treated stdin as lines or Unicode text? Include an empty stream in your mental examples.</p></details>
+<details><summary>Hint 2</summary><p>Python exposes binary streams through sys.stdin.buffer and sys.stdout.buffer. Rust uses std::io::Read and std::io::Write on locked stdin/stdout. Keep bytes separate from argument errors.</p></details>
+<details><summary>Hint 3</summary><p>Read through EOF (Rust: read_to_end into Vec&lt;u8&gt;) and write all bytes (Rust: write_all). Text print functions add presentation behavior you do not need.</p></details><p>Solution walkthroughs are revealed separately; they are not included in this lesson page.</p></main><footer>Original offline exercise · binary-cli 0.1.0 · Python and Rust</footer></body></html>

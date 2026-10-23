@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "packs": [
+    {
+      "path": "packs/git-loose-objects/0.1.0"
+    },
+    {
+      "path": "packs/binary-cli/0.1.0"
+    }
+  ]
+}

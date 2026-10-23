@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="410" viewBox="0 0 360 410" role="img" aria-labelledby="title desc">
+<style>
+  :root { color-scheme: light dark; --panel: #ffffff; --text: #14283d; --arrow: #36556b; --bytes: #d8f0ed; --byte-border: #47766f; --process: #e4ecf4; --process-border: #748b9d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --panel: #1b2c3d; --text: #e4edf5; --arrow: #abc3d6; --bytes: #183e38; --byte-border: #81c8b4; --process: #293e52; --process-border: #91afc7; }
+  }
+  [fill="#ffffff"] { fill: var(--panel); }
+  [fill="#14283d"] { fill: var(--text); }
+  [fill="#36556b"] { fill: var(--arrow); }
+  [stroke="#36556b"] { stroke: var(--arrow); }
+  [fill="#d8f0ed"] { fill: var(--bytes); }
+  [stroke="#47766f"] { stroke: var(--byte-border); }
+  [fill="#e4ecf4"] { fill: var(--process); }
+  [stroke="#748b9d"] { stroke: var(--process-border); }
+</style>
+<title id="title">Copy preserves every byte</title><desc id="desc">Input bytes 41 00 ff 0d 0a pass unchanged through binary copy to stdout. EOF ends reading but is not a byte. All five bytes are preserved.</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="#36556b"/></marker></defs><rect width="360" height="410" rx="16" fill="#ffffff"/><g font-family="DejaVu Sans, sans-serif" fill="#14283d" text-anchor="middle"><text x="180" y="36" font-size="18">stdin · five bytes</text><rect x="42.0" y="54" width="50" height="44" rx="6" fill="#d8f0ed" stroke="#47766f"/><text x="67.0" y="83" font-size="20">41</text><rect x="98.0" y="54" width="50" height="44" rx="6" fill="#d8f0ed" stroke="#47766f"/><text x="123.0" y="83" font-size="20">00</text><rect x="154.0" y="54" width="50" height="44" rx="6" fill="#d8f0ed" stroke="#47766f"/><text x="179.0" y="83" font-size="20">ff</text><rect x="210.0" y="54" width="50" height="44" rx="6" fill="#d8f0ed" stroke="#47766f"/><text x="235.0" y="83" font-size="20">0d</text><rect x="266.0" y="54" width="50" height="44" rx="6" fill="#d8f0ed" stroke="#47766f"/><text x="291.0" y="83" font-size="20">0a</text><text x="180" y="124" font-size="15">EOF ends the stream</text><path d="M180 138 V169" stroke="#36556b" stroke-width="2" marker-end="url(#arrow)"/><rect x="40" y="183" width="280" height="62" rx="10" fill="#e4ecf4" stroke="#748b9d"/><text x="180" y="209" font-size="17">binary read → binary write</text><text x="180" y="232" font-size="14">no text interpretation</text><path d="M180 252 V283" stroke="#36556b" stroke-width="2" marker-end="url(#arrow)"/><rect x="42.0" y="296" width="50" height="44" rx="6" fill="#d8f0ed" stroke="#47766f"/><text x="67.0" y="325" font-size="20">41</text><rect x="98.0" y="296" width="50" height="44" rx="6" fill="#d8f0ed" stroke="#47766f"/><text x="123.0" y="325" font-size="20">00</text><rect x="154.0" y="296" width="50" height="44" rx="6" fill="#d8f0ed" stroke="#47766f"/><text x="179.0" y="325" font-size="20">ff</text><rect x="210.0" y="296" width="50" height="44" rx="6" fill="#d8f0ed" stroke="#47766f"/><text x="235.0" y="325" font-size="20">0d</text><rect x="266.0" y="296" width="50" height="44" rx="6" fill="#d8f0ed" stroke="#47766f"/><text x="291.0" y="325" font-size="20">0a</text><text x="180" y="369" font-size="17">stdout · the same five bytes</text></g></svg>

@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "pack_id": "binary-cli",
+  "pack_version": "0.1.0",
+  "pack_digest": "sha256:0ff5a98fb815745725212e10d181e3e7f973727340c59738589491688af0544e",
+  "status": "pass",
+  "qualified_profiles": [
+    "python",
+    "rust"
+  ],
+  "attempted_profiles": [
+    "python",
+    "rust"
+  ],
+  "draft_profiles": [],
+  "pack_unchanged": true,
+  "gates": [
+    {
+      "gate": "python: starter fails first stage",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "b0035824-47fb-4506-9e84-306120ff5e00",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s01: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "46973146-8358-4b69-b485-6abbbabafabc",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s01: next stage is new work",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "a72b10a1-9e14-40c5-a546-14f26fb3b0b5",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s02: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "0b28d9ed-d1ae-4a86-bdee-9933acd5cd83",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust: starter fails first stage",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "06fd2fdc-2c30-4c90-a484-49acc9bea6e3",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s01: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "367ba371-7c10-4d08-a454-65c84641a19c",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s01: next stage is new work",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "6cd30e1c-83aa-4dac-8563-04e43bedbca8",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s02: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "79ad7c35-5b24-4a14-ba36-5999e18fe143",
+      "kill_tests": []
+    },
+    {
+      "gate": "mutant:rust-append-newline",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "3009f298-e6d0-48aa-ad31-7834498126cf",
+      "kill_tests": [
+        "copy-empty",
+        "copy-basic"
+      ]
+    },
+    {
+      "gate": "mutant:rust-little-endian",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "f338088c-b9ac-48ae-b858-f9e74162e0ee",
+      "kill_tests": [
+        "frame-big-endian"
+      ]
+    },
+    {
+      "gate": "mutant:rust-partial-output",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "8e76cf29-a739-4428-8091-b938b7b726b9",
+      "kill_tests": [
+        "frame-truncated"
+      ]
+    },
+    {
+      "gate": "mutant:rust-ignore-tail",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "92c88be2-308b-4008-8b6a-0ea6bdb983b9",
+      "kill_tests": [
+        "frame-trailing"
+      ]
+    },
+    {
+      "gate": "mutant:append-newline",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "f9d0ee19-ea16-4b9c-bda1-33da047a7805",
+      "kill_tests": [
+        "copy-empty",
+        "copy-basic"
+      ]
+    },
+    {
+      "gate": "mutant:normalize-crlf",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "bac569e7-e189-43bc-b4a5-1f2c318d692c",
+      "kill_tests": [
+        "copy-binary"
+      ]
+    },
+    {
+      "gate": "mutant:little-endian",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "c9573056-4c4b-40e2-bf05-ed253577ba2c",
+      "kill_tests": [
+        "frame-big-endian"
+      ]
+    },
+    {
+      "gate": "mutant:partial-output",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "76a75334-f5bf-4c34-b5ed-653fb7450668",
+      "kill_tests": [
+        "frame-truncated"
+      ]
+    },
+    {
+      "gate": "mutant:ignore-tail",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "fd6fcd1e-4e1a-4377-ace5-8590e813a592",
+      "kill_tests": [
+        "frame-trailing"
+      ]
+    },
+    {
+      "gate": "mutant:empty-is-error",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "3798efd3-40a4-46f5-a3c8-ebfb1444d99f",
+      "kill_tests": [
+        "frame-empty"
+      ]
+    },
+    {
+      "gate": "author:independent-oracle",
+      "passed": true
+    },
+    {
+      "gate": "author:lesson-assets",
+      "passed": true
+    },
+    {
+      "gate": "author:harness-categories",
+      "passed": true
+    }
+  ],
+  "validator_sha256": "489f4ac5fe1344ae870bc952b82b720dab77fa25a902e963fe884324124a18c4",
+  "environment": {
+    "python": "3.11.2",
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "limits": [
+    "Trusted native execution, not a security sandbox",
+    "Draft profiles are included only with --include-draft",
+    "This receipt qualifies pack profiles only; application and release gates have separate evidence"
+  ]
+}

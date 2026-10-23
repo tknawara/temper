@@ -1,0 +1,51 @@
+[workspace]
+members = ["crates/temper-core", "crates/temper-protocol", "crates/temper-runtime", "crates/temper-cli"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT"
+repository = "https://github.com/tknawara/temper"
+
+[workspace.dependencies]
+temper-core = { path = "crates/temper-core" }
+temper-protocol = { path = "crates/temper-protocol" }
+temper-runtime = { path = "crates/temper-runtime" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+uuid = { version = "1.18", features = ["v4", "serde"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+fs2 = "0.4"
+walkdir = "2.5"
+tempfile = "3.23"
+rusqlite = { version = "0.38", features = ["bundled"] }
+nix = { version = "0.30", features = ["signal", "process", "fs"] }
+ctrlc = { version = "3.5", features = ["termination"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["registry", "env-filter"] }
+semver = "1.0"
+scraper = "0.24"
+terminal_size = "0.4"
+unicode-width = "0.2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

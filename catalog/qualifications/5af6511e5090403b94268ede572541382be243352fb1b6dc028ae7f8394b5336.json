@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "pack_id": "git-loose-objects",
+  "pack_version": "0.1.0",
+  "pack_digest": "sha256:5af6511e5090403b94268ede572541382be243352fb1b6dc028ae7f8394b5336",
+  "status": "pass",
+  "qualified_profiles": [
+    "python",
+    "rust"
+  ],
+  "attempted_profiles": [
+    "python",
+    "rust"
+  ],
+  "draft_profiles": [],
+  "pack_unchanged": true,
+  "gates": [
+    {
+      "gate": "python: starter fails first stage",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "e86fa00e-d097-459c-819b-39c7a72cc2c8",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s01: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "5ab75fba-07c8-4f05-8059-510620dd7741",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s01: next stage is new work",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "211053eb-7ede-47df-935e-ad37a448d27f",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s02: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "755b5511-2131-4125-87fc-5317c979ad16",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s02: next stage is new work",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "23577c99-d533-40a2-9cde-60cfab8181e1",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s03: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "b27deb40-6a8a-4779-8e23-961e955f51ba",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s03: next stage is new work",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "0f70142e-3acc-4121-ad20-e78074c16c64",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s04: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "56cdb03d-9083-4778-9a27-1db254c102fe",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s04: next stage is new work",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "ca353165-bb2f-4057-ab91-3c180f9ddfdb",
+      "kill_tests": []
+    },
+    {
+      "gate": "python:s05: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "591a7bd1-5c3b-42e8-b071-4040aa11f4d0",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust: starter fails first stage",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "bce21f37-4674-4ed3-8b8b-273683a6d4c3",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s01: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "dcfe9b99-742c-4ae3-a9f4-39ec7c0984ac",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s01: next stage is new work",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "c18a0249-9990-4560-a05c-4fd0238245d5",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s02: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "478c7675-654f-4267-97a6-80a4d0f6a127",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s02: next stage is new work",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "415769be-2eaa-428f-a481-6a81b1ccec61",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s03: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "603f3e9c-c39b-447f-bc59-bf86dbd228e6",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s03: next stage is new work",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "8603b00c-0b9b-424d-b872-8eb27b78bcb7",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s04: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "8beb2bdf-914c-49ad-b3ed-61c814cc7c60",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s04: next stage is new work",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "21432960-d73b-492f-b578-54e6ec939dd2",
+      "kill_tests": []
+    },
+    {
+      "gate": "rust:s05: cumulative solution",
+      "expected": "pass",
+      "actual": "pass",
+      "passed": true,
+      "run_id": "e1e01e5c-4bb5-46cc-bb71-d470c65b0279",
+      "kill_tests": []
+    },
+    {
+      "gate": "mutant:rust-wrong-head",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "c76c6b9b-04d1-47ae-90e3-5712973fce76",
+      "kill_tests": [
+        "init-layout"
+      ]
+    },
+    {
+      "gate": "mutant:rust-hash-raw-payload",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "e38fd4b0-fb1a-4fbb-9904-4224a9324b69",
+      "kill_tests": [
+        "hash-empty"
+      ]
+    },
+    {
+      "gate": "mutant:rust-store-uncompressed",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "4087bf39-1526-432d-b766-06c8eee857e7",
+      "kill_tests": [
+        "write-format"
+      ]
+    },
+    {
+      "gate": "mutant:rust-append-newline",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "71888841-e5ef-42bb-8b86-9aff866e1dc5",
+      "kill_tests": [
+        "read-binary",
+        "read-empty"
+      ]
+    },
+    {
+      "gate": "mutant:rust-skip-identity-check",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "d1580208-34d7-4334-a828-9b524c6dc0cc",
+      "kill_tests": [
+        "reject-hash-mismatch"
+      ]
+    },
+    {
+      "gate": "mutant:wrong-head",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "5f3252ba-5ce2-4099-a4bb-a7e8ae7f95b8",
+      "kill_tests": [
+        "init-layout"
+      ]
+    },
+    {
+      "gate": "mutant:hash-raw-payload",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "14b99828-fbe6-48df-b985-e120439200c7",
+      "kill_tests": [
+        "hash-empty"
+      ]
+    },
+    {
+      "gate": "mutant:store-uncompressed",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "ea7ea172-a6cf-416e-a5d7-bdef354d66d2",
+      "kill_tests": [
+        "write-format"
+      ]
+    },
+    {
+      "gate": "mutant:append-newline",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "80650a37-7df4-4ff4-a390-cacac7d424b2",
+      "kill_tests": [
+        "read-binary",
+        "read-empty"
+      ]
+    },
+    {
+      "gate": "mutant:skip-identity-check",
+      "expected": "fail",
+      "actual": "fail",
+      "passed": true,
+      "run_id": "a6a8aa96-b9d3-43ac-81d9-9525104604c0",
+      "kill_tests": [
+        "reject-hash-mismatch"
+      ]
+    },
+    {
+      "gate": "author:git-oracle",
+      "passed": true
+    }
+  ],
+  "validator_sha256": "489f4ac5fe1344ae870bc952b82b720dab77fa25a902e963fe884324124a18c4",
+  "environment": {
+    "python": "3.11.2",
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "limits": [
+    "Trusted native execution, not a security sandbox",
+    "Draft profiles are included only with --include-draft",
+    "This receipt qualifies pack profiles only; application and release gates have separate evidence"
+  ]
+}

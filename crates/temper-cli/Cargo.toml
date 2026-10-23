@@ -1,0 +1,30 @@
+[package]
+name = "temper-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "temper"
+path = "src/main.rs"
+
+[dependencies]
+temper-protocol.workspace = true
+temper-runtime.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+hex.workspace = true
+base64.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+terminal_size.workspace = true
+unicode-width.workspace = true
+fs2.workspace = true
+tempfile.workspace = true
+
+[build-dependencies]
+sha2.workspace = true
+hex.workspace = true
+
+[lints]
+workspace = true

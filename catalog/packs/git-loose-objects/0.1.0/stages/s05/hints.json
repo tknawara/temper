@@ -1,0 +1,5 @@
+[
+  "Decompression success alone does not establish integrity.",
+  "Validate the full object representation and requested identifier before producing output.",
+  "Check stream completion and unused compressed bytes, then header, size, and digest."
+]

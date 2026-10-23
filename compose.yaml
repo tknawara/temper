@@ -1,0 +1,25 @@
+services:
+  tooling:
+    profiles: [dev]
+    image: ${TEMPER_TOOLING_IMAGE:-temper-tooling:local}
+    build:
+      context: .
+      target: toolchain
+    user: "${TEMPER_UID:?use ./dev/compose}:${TEMPER_GID:?use ./dev/compose}"
+    working_dir: /work
+    init: true
+    environment:
+      HOME: /home/temper
+      CARGO_HOME: /cache/cargo
+      CARGO_TARGET_DIR: /cache/target
+      RUSTUP_HOME: /usr/local/rustup
+      TEMPER_IN_CONTAINER: "1"
+      TEMPER_EVIDENCE_DIR: /work/.temper/tooling-evidence
+    volumes:
+      - .:/work
+      - ${TEMPER_COMPOSE_HOME:?use ./dev/compose}:/home/temper
+      - build-cache-v3:/cache
+    network_mode: bridge
+    command: ["bash"]
+volumes:
+  build-cache-v3:

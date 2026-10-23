@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://temper.local/schemas/event.schema.json",
+  "title": "Temper version 1 tracing event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "timestamp", "level", "target", "event", "fields"],
+  "allOf": [{
+    "if": {"properties": {"event": {"const": "report.error"}}},
+    "then": {"required": ["error"], "properties": {"fields": {"required": ["log_available"], "properties": {"log_available": {"const": false}}}}},
+    "else": {"required": ["elapsed_ms", "session_id", "sequence", "command_id"]}
+  }],
+  "properties": {
+    "schema_version": {"const": 1},
+    "timestamp": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "elapsed_ms": {"type": "integer", "minimum": 0},
+    "level": {"enum": ["trace", "debug", "info", "warn", "error"]},
+    "target": {"type": "string", "minLength": 1},
+    "event": {"type": "string", "minLength": 1},
+    "session_id": {"type": "string", "format": "uuid"},
+    "sequence": {"type": "integer", "minimum": 1},
+    "command_id": {"type": "string", "format": "uuid"},
+    "run_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"},
+    "span_id": {"type": "string", "pattern": "^[0-9]+$"},
+    "parent_span_id": {"type": "string", "pattern": "^[0-9]+$"},
+    "pack_digest": {"$ref": "#/$defs/digest"},
+    "candidate_digest": {"$ref": "#/$defs/digest"},
+    "fields": {"type": "object"},
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "causes", "evidence"],
+      "properties": {
+        "code": {"type": "string", "minLength": 1},
+        "causes": {"type": "array", "maxItems": 8, "items": {"type": "string", "maxLength": 4096}},
+        "evidence": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  },
+  "dependentRequired": {
+    "run_id": ["pack_digest", "candidate_digest"],
+    "candidate_digest": ["run_id", "pack_digest"],
+    "parent_span_id": ["span_id"]
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+  }
+}

@@ -1,0 +1,15 @@
+/target/
+/dist/
+/.temper/
+**/target/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.venv/
+.env
+.env.*
+*.log
+*.swp
+.idea/
+.vscode/
