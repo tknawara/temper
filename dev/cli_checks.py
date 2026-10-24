@@ -24,7 +24,7 @@ def fixture(
     tester: str | None = None,
     timeout: int = 5,
 ) -> str:
-    source = ROOT / "catalog/packs/binary-cli/0.1.0"
+    source = ROOT / "catalog/packs/binary-cli/0.2.0"
     catalog = journey.output / f"catalog-{name}"
     pack = catalog / "pack"
     shutil.copytree(

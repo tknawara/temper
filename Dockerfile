@@ -7,7 +7,7 @@ RUN rm -f /etc/apt/sources.list.d/debian.sources && printf '%s\n' \
     'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/20260820T000000Z bookworm-security main' \
     > /etc/apt/sources.list \
     && apt-get update && apt-get install -y --no-install-recommends \
-    musl-tools python3 python3-venv shellcheck shfmt binutils git ca-certificates \
+    musl-tools python3 python3-venv shellcheck shfmt binutils git ca-certificates redis-server \
     && rm -rf /var/lib/apt/lists/* \
     && rustup component add --toolchain 1.98.0 clippy rustfmt \
     && rustup target add --toolchain 1.98.0 x86_64-unknown-linux-musl \
@@ -22,7 +22,7 @@ ENV PATH="/opt/quality/bin:${PATH}" RUSTUP_TOOLCHAIN=1.98.0 CARGO_BUILD_JOBS=4 \
     CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld \
     CC_x86_64_unknown_linux_musl=musl-gcc
 WORKDIR /work
-COPY catalog/packs/git-loose-objects/0.1.0/starters/rust /opt/exercise-fetch
+COPY catalog/packs/git-loose-objects/0.2.0/starters/rust /opt/exercise-fetch
 RUN cargo fetch --locked --manifest-path /opt/exercise-fetch/Cargo.toml \
     && chmod -R a+rX /usr/local/cargo/registry
 RUN mkdir -p /cache/cargo /cache/target && chmod 1777 /cache /cache/cargo /cache/target \

@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "id": "redis-server",
+  "version": "0.1.0",
+  "title": "TinyRedis: a binary-safe concurrent RESP server",
+  "summary": "Five cumulative stages: listen, frame a byte stream, share state, increment atomically, and expire values using monotonic deadlines.",
+  "platform": "linux-x86_64",
+  "sources": "SOURCES.md",
+  "tester": {
+    "argv": [
+      "python3",
+      "{pack}/tests/run.py",
+      "--request",
+      "{run}/request.json",
+      "--result",
+      "{run}/result.json"
+    ],
+    "timeout_seconds": 180
+  },
+  "profiles": {
+    "python": {
+      "starter": "starters/python",
+      "build": [
+        "python3",
+        "{pack}/tools/build.py",
+        "python",
+        "{workspace}",
+        "{artifact}"
+      ],
+      "run": [
+        "python3",
+        "{artifact}/main.py"
+      ],
+      "validation": "required"
+    },
+    "rust": {
+      "starter": "starters/rust",
+      "build": [
+        "python3",
+        "{pack}/tools/build.py",
+        "rust",
+        "{workspace}",
+        "{artifact}"
+      ],
+      "run": [
+        "{artifact}/tinyredis"
+      ],
+      "validation": "required"
+    }
+  },
+  "stages": [
+    {
+      "id": "s01",
+      "title": "Listen and speak RESP",
+      "minutes": 45,
+      "tests": [
+        "ping",
+        "ping-case",
+        "reconnect"
+      ],
+      "requires": [],
+      "spec": "stages/s01/spec.md",
+      "hints": "stages/s01/hints.json",
+      "explanation": "stages/s01/explanation.md",
+      "page": "pages/s01.html",
+      "diagram": "diagrams/s01.svg",
+      "solutions": {
+        "python": "solutions/python/s01",
+        "rust": "solutions/rust/s01"
+      }
+    },
+    {
+      "id": "s02",
+      "title": "Parse a continuous byte stream",
+      "minutes": 45,
+      "tests": [
+        "echo-binary",
+        "fragmented",
+        "pipeline",
+        "protocol-errors",
+        "command-errors"
+      ],
+      "requires": [
+        "s01"
+      ],
+      "spec": "stages/s02/spec.md",
+      "hints": "stages/s02/hints.json",
+      "explanation": "stages/s02/explanation.md",
+      "page": "pages/s02.html",
+      "diagram": "diagrams/s02.svg",
+      "solutions": {
+        "python": "solutions/python/s02",
+        "rust": "solutions/rust/s02"
+      }
+    },
+    {
+      "id": "s03",
+      "title": "Share binary-safe key/value state",
+      "minutes": 45,
+      "tests": [
+        "set-get",
+        "binary-store",
+        "overwrite",
+        "missing",
+        "delete-count",
+        "exists-count",
+        "shared-state"
+      ],
+      "requires": [
+        "s02"
+      ],
+      "spec": "stages/s03/spec.md",
+      "hints": "stages/s03/hints.json",
+      "explanation": "stages/s03/explanation.md",
+      "page": "pages/s03.html",
+      "diagram": "diagrams/s03.svg",
+      "solutions": {
+        "python": "solutions/python/s03",
+        "rust": "solutions/rust/s03"
+      }
+    },
+    {
+      "id": "s04",
+      "title": "Serve clients and increment atomically",
+      "minutes": 45,
+      "tests": [
+        "idle-client",
+        "parallel-clients",
+        "incr",
+        "incr-errors",
+        "incr-atomic"
+      ],
+      "requires": [
+        "s03"
+      ],
+      "spec": "stages/s04/spec.md",
+      "hints": "stages/s04/hints.json",
+      "explanation": "stages/s04/explanation.md",
+      "page": "pages/s04.html",
+      "diagram": "diagrams/s04.svg",
+      "solutions": {
+        "python": "solutions/python/s04",
+        "rust": "solutions/rust/s04"
+      }
+    },
+    {
+      "id": "s05",
+      "title": "Expire values with monotonic deadlines",
+      "minutes": 45,
+      "tests": [
+        "expiry",
+        "pttl",
+        "overwrite-ttl",
+        "incr-ttl",
+        "expiry-errors"
+      ],
+      "requires": [
+        "s04"
+      ],
+      "spec": "stages/s05/spec.md",
+      "hints": "stages/s05/hints.json",
+      "explanation": "stages/s05/explanation.md",
+      "page": "pages/s05.html",
+      "diagram": "diagrams/s05.svg",
+      "solutions": {
+        "python": "solutions/python/s05",
+        "rust": "solutions/rust/s05"
+      }
+    }
+  ],
+  "mutants": [
+    {
+      "id": "wrong-pong",
+      "profile": "python",
+      "path": "mutants/wrong-pong",
+      "stage": "s01",
+      "kill_tests": [
+        "ping"
+      ]
+    },
+    {
+      "id": "utf8-echo",
+      "profile": "python",
+      "path": "mutants/utf8-echo",
+      "stage": "s02",
+      "kill_tests": [
+        "echo-binary"
+      ]
+    },
+    {
+      "id": "per-client-store",
+      "profile": "python",
+      "path": "mutants/per-client-store",
+      "stage": "s03",
+      "kill_tests": [
+        "shared-state"
+      ]
+    },
+    {
+      "id": "serial-clients",
+      "profile": "python",
+      "path": "mutants/serial-clients",
+      "stage": "s04",
+      "kill_tests": [
+        "idle-client"
+      ]
+    },
+    {
+      "id": "wrapping-incr",
+      "profile": "python",
+      "path": "mutants/wrapping-incr",
+      "stage": "s04",
+      "kill_tests": [
+        "incr-errors"
+      ]
+    },
+    {
+      "id": "ignore-expiry",
+      "profile": "python",
+      "path": "mutants/ignore-expiry",
+      "stage": "s05",
+      "kill_tests": [
+        "expiry"
+      ]
+    },
+    {
+      "id": "rust-wrong-pong",
+      "profile": "rust",
+      "path": "mutants/rust-wrong-pong",
+      "stage": "s01",
+      "kill_tests": [
+        "ping"
+      ]
+    },
+    {
+      "id": "rust-utf8-echo",
+      "profile": "rust",
+      "path": "mutants/rust-utf8-echo",
+      "stage": "s02",
+      "kill_tests": [
+        "echo-binary"
+      ]
+    },
+    {
+      "id": "rust-per-client-store",
+      "profile": "rust",
+      "path": "mutants/rust-per-client-store",
+      "stage": "s03",
+      "kill_tests": [
+        "shared-state"
+      ]
+    },
+    {
+      "id": "rust-serial-clients",
+      "profile": "rust",
+      "path": "mutants/rust-serial-clients",
+      "stage": "s04",
+      "kill_tests": [
+        "idle-client"
+      ]
+    },
+    {
+      "id": "rust-wrapping-incr",
+      "profile": "rust",
+      "path": "mutants/rust-wrapping-incr",
+      "stage": "s04",
+      "kill_tests": [
+        "incr-errors"
+      ]
+    },
+    {
+      "id": "rust-ignore-expiry",
+      "profile": "rust",
+      "path": "mutants/rust-ignore-expiry",
+      "stage": "s05",
+      "kill_tests": [
+        "expiry"
+      ]
+    }
+  ],
+  "author_checks": [
+    {
+      "id": "independent-oracle",
+      "argv": [
+        "python3",
+        "{pack}/tools/oracle_check.py"
+      ]
+    },
+    {
+      "id": "lesson-assets",
+      "argv": [
+        "python3",
+        "{pack}/tools/check_lessons.py"
+      ]
+    },
+    {
+      "id": "harness-categories",
+      "argv": [
+        "python3",
+        "{pack}/tools/check_harness.py"
+      ]
+    }
+  ]
+}

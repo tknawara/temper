@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Compute a Git blob identifier · Temper</title><link rel="stylesheet" href="style.css"></head><body>
+<aside><div class="brand">temper<span>.</span></div><div class="eyebrow">A little practice. Every day.</div><div class="course">Build a Git-compatible<br>loose blob store</div><nav aria-label="Lessons"><a class="" href="s01.html"><small>01</small>Initialize a repository</a><a class="active" href="s02.html"><small>02</small>Compute a Git blob identifier</a><a class="" href="s03.html"><small>03</small>Write a compressed loose object</a><a class="" href="s04.html"><small>04</small>Read stored blob bytes</a><a class="" href="s05.html"><small>05</small>Detect corrupted objects</a></nav><div class="offline">Local lesson · no account<br>Pack 0.2.0 · five stages</div></aside>
+<main><div class="topline"><span>GIT INTERNALS / CONTENT-ADDRESSED STORAGE</span><span>STAGE 02 OF 05 · ~30 MIN</span></div>
+<section class="hero"><div class="eyebrow">Give bytes an identity</div><h1>Compute a Git blob identifier</h1><p class="intro">Git names an object from its contents. The identifier is determined by a carefully defined sequence of bytes, so your job is to preserve that sequence exactly.</p></section>
+<figure><img src="../diagrams/s02.svg" alt="Give bytes an identity: Payload: hello (5 bytes). Header: blob 5 followed by 00 (7 bytes). Total hash input: 12 bytes. The object identifier is b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0."><figcaption>A visual model of this stage. Read the explanation below for the full contract.</figcaption></figure>
+<h2>A label made from the contents</h2>
+<div class="concept">
+<p>Last lesson made a record cabinet. Now we need a way to name what goes inside. A filename such as <code>soup.txt</code> tells us where somebody put a recipe, but not which recipe it contains. Rename the file and its name changes even if the recipe does not. Edit the recipe and its name may stay the same. Git needs an identity that follows the contents instead.</p>
+<p>A <strong>blob</strong> is Git&#x27;s object type for a sequence of file-content bytes. It does not contain the filename, modification time, or permission bits. Those facts belong elsewhere in Git&#x27;s model. Here we build only blobs. Two files with different names but identical content produce the same blob identifier. This is called <strong>content addressing</strong>: data determines the address used to find it. Our cabinet metaphor now has a twist: the label is calculated from what is in the envelope, not chosen by a person.</p>
+<p>We will calculate a label without storing anything. That separation matters. You can ask “what would this object&#x27;s name be?” even when there is no repository nearby.</p>
+</div>
+<h2>Bytes are not the same thing as visible characters</h2>
+<div class="concept">
+<p>A byte has 256 possible values, from 0 through 255. A character is a writing symbol. An <strong>encoding</strong> specifies how characters become bytes. ASCII represents a small set of characters, including English letters and decimal digits, with one byte each. UTF-8 represents more characters using variable numbers of bytes: <code>hello</code> takes five bytes, while <code>é</code> takes two, <code>c3 a9</code> in hexadecimal notation. A blob may also be an image or contain arbitrary bytes that are not valid UTF-8. Do not decode it just to count it.</p>
+<p><strong>Hexadecimal</strong>, or hex, writes numbers using sixteen digits: <code>0</code> through <code>9</code>, then <code>a</code> through <code>f</code> for ten through fifteen. Two hex digits represent one byte: <code>00</code> is zero, <code>0a</code> is ten, <code>20</code> is thirty-two, and <code>ff</code> is 255. Spaces in a hex dump help us see byte boundaries; those spaces are not necessarily bytes in the data. ASCII&#x27;s <code>h</code> is byte <code>68</code> in hex. The text characters <code>6</code> and <code>8</code> would be two different bytes, so a hex display is not a replacement for the original data.</p>
+<p>A <strong>NUL</strong> byte has value zero, displayed as <code>00</code> in hex or <code>\0</code> in a programming string. A <strong>line feed</strong> (LF) is byte <code>0a</code>, often written <code>\n</code>. NUL and LF are different values, and neither is the end of a byte array. We will use one NUL to separate metadata from content; any further NUL bytes may simply be part of the content.</p>
+</div>
+<h2>How bytes enter and leave a command</h2>
+<div class="concept">
+<p>A process normally has three channels: <strong>stdin</strong> (standard input), <strong>stdout</strong> (standard output), and <strong>stderr</strong> (standard error). Stdin supplies data, stdout carries the intended result, and stderr carries diagnostics. These are streams of bytes, not inherently lines of text.</p>
+<p>In a shell, a pipe <code>|</code> connects the stdout of the command on its left to the stdin of the command on its right:</p>
+<pre><code>printf &#x27;hello&#x27; | tinygit hash-object --stdin</code></pre>
+<p><code>printf</code> emits the five bytes of <code>hello</code> and no automatic newline. <code>hash-object</code> selects the operation. <code>--stdin</code> tells TinyGit to take content from stdin rather than a filename argument. There is no <code>-w</code> flag yet: this command must not write an object or create <code>.git</code>. When the first process finishes, the reader reaches end-of-file, meaning no more input is coming. Reading to end-of-file is not the same as stopping at LF or NUL.</p>
+<p>Use the <code>tinygit</code> shell launcher from s01, or replace it with the absolute command for your Python source or built Rust executable. The conceptual command name is not installed automatically. To try the example without any repository, run it in a subshell after <code>scratch=$(mktemp -d)</code> and <code>cd &quot;$scratch&quot; || exit 1</code>, as in s01. Keep all manual storage experiments out of Temper&#x27;s own <code>.git</code>.</p>
+</div>
+<h2>Build the envelope before calculating its label</h2>
+<div class="concept">
+<p>Git does not hash the payload alone. The exact representation is:</p>
+<pre><code>ASCII bytes of &quot;blob &quot; + ASCII decimal payload length + NUL + payload bytes</code></pre>
+<p>The type says what the object is. The decimal length says how many bytes of payload follow. NUL marks where this textual header ends, so the payload can begin with any byte at all. The length counts the payload only, not the header. Decimal means ordinary base-ten notation: a ten-byte payload uses the characters <code>10</code>, not the hex spelling <code>a</code>.</p>
+<p>For <code>hello</code>, work through every byte:</p>
+<pre><code>part           readable notation     hexadecimal bytes
+kind + space   blob                  62 6c 6f 62 20
+length         5                     35
+separator      NUL                   00
+payload        hello                 68 65 6c 6c 6f</code></pre>
+<p>The first row includes the space after <code>blob</code>. The header has seven bytes: four letters, a space, one length digit, and NUL. Add five payload bytes and the complete hash input is twelve bytes. In Python byte-string notation it is <code>b&quot;blob 5\0hello&quot;</code>. Do not feed the quote marks, the leading <code>b</code>, or the two printed characters <code>\0</code> into the hash.</p>
+<p><strong>SHA-1</strong> is a hash algorithm: it turns an arbitrary-length byte sequence into a fixed-length digest of twenty bytes. It is deterministic: the same input produces the same digest every time. The command displays those twenty bytes as forty lowercase hex characters, two per byte. For our twelve input bytes the result is:</p>
+<pre><code>b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0</code></pre>
+<p>The command prints one LF after that identifier. That output LF is not added to the payload and is not part of the hashed representation. A hash is not encryption: there is no secret key and no “decrypt the digest” operation. It is not compression either: the digest cannot be expanded to recover the recipe. There are more possible inputs than digests, so collisions are possible, and SHA-1 has known collision weaknesses. We use it to match this Git-format subset, not because it is collision-free or a suitable new security design. Modern Git also supports SHA-256 repositories; this pack specifically uses SHA-1 objects.</p>
+</div>
+<h2>Three tiny experiments with surprisingly different answers</h2>
+<div class="callout">
+<p>These commands only calculate identities and can run in an empty scratch directory:</p>
+<pre><code>printf &#x27;hello&#x27; | tinygit hash-object --stdin
+printf &#x27;hello\n&#x27; | tinygit hash-object --stdin
+printf &#x27;&#x27; | tinygit hash-object --stdin</code></pre>
+<p>Expected output, in the same order:</p>
+<pre><code>b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0
+ce013625030ba8dba906f756967f9e9ca394464a
+e69de29bb2d1d6434b8b29ae775ad8c2e48c5391</code></pre>
+<p>The second input has six bytes, so both the header&#x27;s length digit and the payload change: its representation is <code>b&quot;blob 6\0hello\n&quot;</code>. The third has no payload, but it still has a seven-byte representation, <code>b&quot;blob 0\0&quot;</code>. Empty input does not mean hashing an empty byte array. Avoid <code>echo</code> for these experiments: it normally adds a newline, and its escape handling varies. <code>printf</code> lets us state the intended bytes explicitly.</p>
+<p>For a visible look at the twelve-byte worked example, this independent Python calculation is useful even if you are implementing Rust:</p>
+<pre><code>python3 -c &#x27;raw = b&quot;blob 5\0hello&quot;; print(len(raw)); print(raw.hex(&quot; &quot;))&#x27;</code></pre>
+<p><code>python3 -c</code> executes the following quoted Python statement. The byte-string literal makes the data explicit, <code>len</code> counts bytes, and <code>.hex(&quot; &quot;)</code> formats them with a space between bytes. It prints:</p>
+<pre><code>12
+62 6c 6f 62 20 35 00 68 65 6c 6c 6f</code></pre>
+<p>This is an inspection tool, not the implementation: it has a fixed example instead of reading stdin. If installed, real Git provides another independent comparison: replace <code>tinygit</code> with <code>git</code> in the hash-only commands. Without <code>-w</code>, Git can calculate these blob identifiers outside a repository too.</p>
+</div>
+<h2>Plan the implementation around byte boundaries</h2>
+<div class="concept">
+<p>Keep your s01 command dispatch working, then add a branch for <code>hash-object --stdin</code>. Read stdin completely into a byte buffer. In Python, use <code>sys.stdin.buffer</code>, not the text stream <code>sys.stdin</code>. In Rust, use <code>Read::read_to_end</code> into a <code>Vec&lt;u8&gt;</code>, not <code>read_to_string</code>. A text conversion can reject non-UTF-8 input or alter line endings before you ever reach the hash function.</p>
+<p>Build a short header from the literal type, the buffer&#x27;s byte length in decimal, and NUL. Use ASCII for the header&#x27;s characters, then append or feed the original payload unchanged. Use a maintained SHA-1 library; writing a cryptographic algorithm is not the learning goal. Format its digest as lowercase hex, then print exactly one line containing that identifier. Keep debug output off stdout so a caller can use the result as an address.</p>
+<p>The stages should remain separate. This hash-only branch must not call the initializer “just in case,” check for HEAD, or create directories. You do not need the cabinet to calculate the envelope&#x27;s label.</p>
+</div>
+<h2>Debug the representation, not the random-looking answer</h2>
+<div class="callout pitfall">
+<p>When the identifier is wrong, staring at forty hex characters rarely helps. Inspect the bytes <em>before</em> hashing, using stderr during local development so you do not corrupt stdout. For <code>hello</code>, compare the twelve-byte hex trace above. If you have only five bytes, you forgot the header. If the separator is <code>5c 30</code>, you wrote a backslash and zero rather than NUL. If the end is <code>0a</code>, find who added a newline. If your output begins with <code>b&#x27;</code>, you printed a byte-string representation rather than the identifier text.</p>
+<p>A useful edge case is a payload containing both NUL and a byte such as <code>ff</code>. Neither should be removed or decoded. Another is <code>é</code> encoded as UTF-8: the header must say <code>blob 2</code>, not <code>blob 1</code>. Empty input catches implementations that skip the header; a no-repository scratch directory catches accidental filesystem work.</p>
+</div>
+<h2>Predict, then explain</h2>
+<div class="question">
+<p><strong>Question:</strong> Someone renames <code>soup.txt</code> to <code>dinner.txt</code> without editing its content. Someone else leaves the name alone but adds one final LF. Which operation changes this blob identifier?</p>
+<p><strong>Answer:</strong> Renaming alone does not: the filename is absent from the hash input. Adding LF changes the payload and its byte length, so the representation changes and these examples yield a different digest. We should not phrase this as a mathematical promise that every possible edit has a unique hash, because finite digests can collide. For the examples above the different results are explicit calculations.</p>
+</div>
+<h2 id="contract">Your implementation contract</h2>
+<div class="contract">
+<p>Add <code>tinygit hash-object --stdin</code>. Read stdin as arbitrary bytes. Construct <code>blob </code> + ASCII decimal byte length + one NUL byte + payload. Print the lowercase SHA-1 hexadecimal digest of those constructed bytes followed by one LF. Exit 0. This command works outside a repository and creates no files. Use a maintained SHA-1 library; implementing cryptography is not this exercise. SHA-1 is required for this format subset, not recommended as a new security primitive.</p>
+</div>
+<h2>Work, hints, and a full solution</h2>
+<div class="concept">
+<p>From the Temper learner workspace, not the scratch directory:</p>
+<pre><code>temper test
+temper hint
+temper hint --level 2 --stage s02
+temper hint --level 3 --stage s02
+temper solution show --stage s02 --profile python
+temper solution show --stage s02 --profile rust
+temper submit</code></pre>
+<p><code>temper hint</code> always defaults to level 1 for your current stage; it does not advance on repeated calls. <code>temper hint --level 2 --stage s02</code> includes hints through level 2, with small Python and Rust snippets. <code>temper hint --level 3 --stage s02</code> includes all three hints, adding integration and debugging guidance. <code>--stage s02</code> selects this stage. The two <code>solution show</code> commands are alternatives: choose your profile to reveal its full implementation and private walkthrough. Without explicit stage or profile options, the solution command uses your workspace's current stage and profile. Viewing a solution records assistance and <strong>does not overwrite your source files</strong>. Compare your byte-construction boundary first, then try again without the reference. <code>temper test</code> exercises your implementation; <code>temper submit</code> records an attempt when you are ready. Reading this page does not advance your stage.</p>
+</div>
+<h2>Further reading, not required homework</h2>
+<div class="concept">
+<p>Optional deeper reading: Pro Git: Git Objects shows how blobs fit with trees and commits. Copy this address when online: <code>https://git-scm.com/book/en/v2/Git-Internals-Git-Objects</code>. The complete representation required for this exercise is explained above; the book is optional context.</p>
+</div>
+<div class="footer"><a href="s01.html">← Previous lesson</a><a href="s03.html">Read next lesson →</a></div></main></body></html>

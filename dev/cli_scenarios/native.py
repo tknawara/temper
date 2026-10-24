@@ -16,8 +16,9 @@ def native_paths(parent: Journey) -> list[str]:
     journey = Journey(parent.binary, root)
     covered = []
     try:
+        catalog = journey.invoke("catalog", "list")
         for profile in ("rust", "python"):
-            for pack in ("git-loose-objects", "binary-cli"):
+            for pack in sorted(item["id"] for item in catalog["exercises"]):
                 workspace = journey.start(pack, profile)
                 initial = journey.progress(workspace)
                 failure = journey.invoke("test", cwd=workspace, expect=1)

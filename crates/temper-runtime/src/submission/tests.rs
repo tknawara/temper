@@ -556,7 +556,7 @@ fn native_workspace_child() -> Result<()> {
     let root = PathBuf::from(root);
     let source = root.join("catalog");
     crate::catalog::copy_tree(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/packs/binary-cli/0.1.0"),
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/packs/binary-cli/0.2.0"),
         &source,
         false,
     )?;

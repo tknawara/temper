@@ -2,10 +2,13 @@
   "schema_version": 1,
   "packs": [
     {
-      "path": "packs/git-loose-objects/0.1.0"
+      "path": "packs/git-loose-objects/0.2.0"
     },
     {
-      "path": "packs/binary-cli/0.1.0"
+      "path": "packs/binary-cli/0.2.0"
+    },
+    {
+      "path": "packs/redis-server/0.1.0"
     }
   ]
 }

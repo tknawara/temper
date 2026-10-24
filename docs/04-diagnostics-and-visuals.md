@@ -64,12 +64,12 @@ Do not tell the learner to fix code when the tester itself failed.
 
 ## Lesson visual system
 
-The Git pages use a restrained forest-green palette and serif headings; the
-binary CLI pages use slate-blue surfaces and sans-serif headings. Both use
-generous reading measure, technical monospace examples and responsive SVGs.
-Lesson pages, external diagrams and author diagnostic galleries follow
-`prefers-color-scheme`, retaining their light palettes and providing readable
-dark surfaces, labels, byte highlights and keyboard-focus indicators.
+Light palettes retain the Git course's restrained green/serif design and the
+other courses' blue technical design. All use generous reading measure,
+monospace examples and responsive SVGs. Lessons, diagrams and diagnostic
+galleries follow `prefers-color-scheme`. Dark mode uses neutral charcoal surfaces,
+soft foreground text, restrained blue/periwinkle accents and amber warnings;
+green/red remain small semantic highlights rather than an overall canvas tint.
 Theme changes are CSS-only and do not relax publication policy or load remote
 assets. Verify both schemes at desktop and narrow widths.
 

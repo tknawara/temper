@@ -2,8 +2,8 @@ use super::*;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-const BINARY: &[u8] = include_bytes!("../../../catalog/packs/binary-cli/0.1.0/pack.json");
-const GIT: &[u8] = include_bytes!("../../../catalog/packs/git-loose-objects/0.1.0/pack.json");
+const BINARY: &[u8] = include_bytes!("../../../catalog/packs/binary-cli/0.2.0/pack.json");
+const GIT: &[u8] = include_bytes!("../../../catalog/packs/git-loose-objects/0.2.0/pack.json");
 type TestResult<E = Box<dyn std::error::Error>> = std::result::Result<(), E>;
 
 fn envelope() -> std::result::Result<(Manifest, Request, Value), Box<dyn std::error::Error>> {

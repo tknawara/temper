@@ -1,0 +1,97 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Initialize a repository · Temper</title><link rel="stylesheet" href="style.css"></head><body>
+<aside><div class="brand">temper<span>.</span></div><div class="eyebrow">A little practice. Every day.</div><div class="course">Build a Git-compatible<br>loose blob store</div><nav aria-label="Lessons"><a class="active" href="s01.html"><small>01</small>Initialize a repository</a><a class="" href="s02.html"><small>02</small>Compute a Git blob identifier</a><a class="" href="s03.html"><small>03</small>Write a compressed loose object</a><a class="" href="s04.html"><small>04</small>Read stored blob bytes</a><a class="" href="s05.html"><small>05</small>Detect corrupted objects</a></nav><div class="offline">Local lesson · no account<br>Pack 0.2.0 · five stages</div></aside>
+<main><div class="topline"><span>GIT INTERNALS / CONTENT-ADDRESSED STORAGE</span><span>STAGE 01 OF 05 · ~20 MIN</span></div>
+<section class="hero"><div class="eyebrow">Make room for the objects</div><h1>Initialize a repository</h1><p class="intro">Start with a small, precise filesystem operation. You are defining where the repository keeps its facts, and which existing facts must survive a second initialization.</p></section>
+<figure><img src="../diagrams/s01.svg" alt="Make room for the objects: Run init in an empty directory. Change HEAD to name a different branch. Run init again. The second run must preserve your change."><figcaption>A visual model of this stage. Read the explanation below for the full contract.</figcaption></figure>
+<h2>A workshop, not a website</h2>
+<div class="concept">
+<p>Imagine keeping a recipe in <code>soup.txt</code>. Yesterday it was good. Today you changed three ingredients and cannot remember which change spoiled it. Saving <code>soup-final-really-final.txt</code> works briefly, but names soon stop explaining what happened. Version control records states of a project so you can compare them, recover earlier work, and understand a sequence of changes.</p>
+<p>Git is one version-control program. GitHub is a service that can host Git repositories and add collaboration tools; it is not required to use Git. You can use Git entirely on your own computer, without an account or network. This course builds a much smaller program, TinyGit, that understands one part of Git&#x27;s storage format. It will store file contents, not implement commits, checkout, merging, or a GitHub connection.</p>
+<p>Think of this stage as setting up a workshop. Working files are the material on the bench; <code>.git</code> is the workshop&#x27;s record cabinet. This metaphor helps separate everyday files from bookkeeping, but a real Git repository is not just a cabinet of backup copies. Later you will see how it identifies stored data by its contents.</p>
+</div>
+<h2>Five names that mean different things</h2>
+<div class="concept">
+<p>The <strong>working directory</strong> is the directory in which a command runs. Relative paths such as <code>.git/HEAD</code> start there. In normal Git usage, a working tree is the collection of checked-out project files. TinyGit deliberately uses only the current directory: it does not walk up to find a parent&#x27;s repository.</p>
+<p>A <strong>repository</strong> is the stored version-control data and its organization. In the ordinary layout used here, that data lives under <code>.git</code>, beside the working files. A leading dot makes a name hidden from some directory listings; it does not make the directory magical or protected. Temper&#x27;s own workspace has real Git metadata too. We will distinguish those repositories before experimenting.</p>
+<p>The <strong>object database</strong>, <code>.git/objects</code>, stores objects: byte sequences with a type and an identity. A byte is a unit of eight bits, capable of representing a number from 0 through 255. Text files use sequences of bytes to encode characters; objects can also contain data that is not text. For now the database is an empty directory. Your initializer must not delete anything already stored there.</p>
+<p>A <strong>reference</strong> is a name that leads to an object identifier. A branch is a movable reference normally naming the latest commit in one line of development. A commit describes a saved project state and its history; we will not create commits in this pack. Branch reference files live under <code>.git/refs/heads</code>, so the branch <code>main</code> would normally use <code>.git/refs/heads/main</code>.</p>
+<p><strong>HEAD</strong> tells Git which line of development is currently selected. It is not the same thing as a branch, an object database, or the working files. HEAD can have other forms in full Git; the form we create is a <em>symbolic reference</em>: it names another reference rather than directly containing an object identifier.</p>
+</div>
+<h2>A branch can have a name before it has a commit</h2>
+<div class="concept">
+<p>A newly created HEAD contains this line:</p>
+<pre><code>ref: refs/heads/main</code></pre>
+<p>There is one line-feed byte after <code>main</code>. In programming notation the exact bytes are <code>b&quot;ref: refs/heads/main\n&quot;</code>; <code>\n</code> describes that one byte, not a backslash followed by the letter n. The <code>ref: </code> prefix tells Git to interpret the rest as a reference name. Follow the arrows: HEAD names <code>refs/heads/main</code>; that branch will eventually name a commit. Immediately after initialization there is no commit, so the second arrow has no destination yet.</p>
+<p>This is called an <strong>unborn branch</strong>. It is not a broken repository. We know what to call the future line of development, but have not saved its first state. Creating a fake empty <code>refs/heads/main</code> file would not supply a valid commit. Leave that file absent. Likewise, do not invent an empty object just to fill the database.</p>
+<p>After a successful first initialization in an empty directory, the meaningful layout is:</p>
+<pre><code>.git/
+  HEAD                 contains: ref: refs/heads/main + LF
+  objects/             empty directory
+  refs/
+    heads/             empty directory; no main file yet</code></pre>
+<p>LF means line feed, the newline byte. The annotations on the right explain the layout; they are not filenames or file contents.</p>
+</div>
+<h2>Two repositories: keep the real one safe</h2>
+<div class="callout">
+<p>Your Temper learner workspace is itself managed using Git. Its <code>.git</code> belongs to the outer learning workflow. TinyGit exercises need a separate, disposable directory with an inner <code>.git</code>. Never remove, rewrite, or experiment on <code>.git/HEAD</code> in your Temper workspace. The fact that both directories have the same name is precisely why this boundary matters.</p>
+<p>Run <code>temper test</code>, <code>temper hint</code>, and <code>temper submit</code> from the learner workspace. Use a fresh scratch directory for manual TinyGit commands. The following Linux shell pattern makes the boundary visible. First, from the Python learner workspace, define a launcher that remembers the absolute source path:</p>
+<pre><code>learner=&quot;$PWD&quot;
+tinygit() { python3 &quot;$learner/main.py&quot; &quot;$@&quot;; }</code></pre>
+<p><code>$PWD</code> is the shell&#x27;s current-directory value. Quotes keep paths containing spaces together. The shell function named <code>tinygit</code> starts Python on your file, and <code>&quot;$@&quot;</code> forwards each argument unchanged. The source stays in the workspace while relative filesystem operations happen wherever the function is called. This does not install a new command globally.</p>
+<p>For Rust, first build a local executable from the learner workspace, then define the alternative launcher:</p>
+<pre><code>cargo build --locked --target-dir target
+learner=&quot;$PWD&quot;
+tinygit() { &quot;$learner/target/debug/tinygit&quot; &quot;$@&quot;; }</code></pre>
+<p><code>cargo build</code> compiles the Rust project. <code>--locked</code> uses the dependency versions recorded in <code>Cargo.lock</code>, and <code>--target-dir target</code> puts the build output in the workspace&#x27;s <code>target</code> directory; the ordinary debug executable is <code>target/debug/tinygit</code>. Re-run this build command after editing Rust before using the manual launcher again. Do not change directory and assume <code>./tinygit</code> still points at your program. <code>temper test</code> performs a separate build of a captured snapshot, so it does not create or refresh this local debug executable.</p>
+<p>Now run this group in the same shell:</p>
+<pre><code>(
+  scratch=$(mktemp -d)
+  cd &quot;$scratch&quot; || exit 1
+  pwd
+  tinygit init
+  cat .git/HEAD
+  printf &#x27;ref: refs/heads/practice\n&#x27; &gt; .git/HEAD
+  tinygit init
+  cat .git/HEAD
+)</code></pre>
+<p>Parentheses start a subshell, so leaving this group returns you to your original directory automatically. <code>mktemp -d</code> creates a fresh temporary directory; <code>-d</code> requests a directory rather than a file. <code>$(...)</code> captures the printed path. <code>cd</code> enters it, and <code>|| exit 1</code> stops the group if entering fails. <code>pwd</code> prints the location so you can see you are not in the learner workspace. The temporary path varies; no particular path is expected.</p>
+<p><code>cat</code> prints a file&#x27;s contents. <code>printf</code> emits exactly the stated text, interpreting <code>\n</code> as LF. <code>&gt;</code> redirects that output into a file, replacing its contents. That replacement is intentional <strong>only inside this newly created scratch directory</strong>. The first <code>cat</code> prints <code>ref: refs/heads/main</code>; the second must print <code>ref: refs/heads/practice</code>. Initialization&#x27;s own stdout is unspecified, so extra initialization messages are not an error. The scratch directory is left available for inspection; no deletion command is needed.</p>
+</div>
+<h2>Idempotence: setup without amnesia</h2>
+<div class="concept">
+<p>An operation is <strong>idempotent</strong> when repeating it leaves the established result unchanged. Creating a missing directory and accepting an existing directory fits this idea. Replacing HEAD with a default every time does not: after the experiment selects <code>practice</code>, another initialization would silently forget that selection.</p>
+<p>Trace the second run as three decisions. Does <code>.git/objects</code> already exist? Keep it and everything inside. Does <code>.git/refs/heads</code> already exist? Keep it too. Does HEAD already exist? Leave its bytes alone, even if they differ from the default. Only a missing HEAD gets the initial line. This is preservation, not a request to validate or repair the meaning of existing state.</p>
+<p>The distinction is small enough to miss in code: a directory helper that tolerates existing directories does not make an unconditional file write safe. Separate those two decisions. This exercise does not promise crash recovery or safe races between simultaneous initializers; do not confuse a successful sequential rerun with those stronger guarantees.</p>
+</div>
+<h2>Plan your implementation and diagnose the first failure</h2>
+<div class="callout pitfall">
+<p>Start by recognizing the <code>init</code> command, then create the two directory paths using a recursive creation API. Recursive means missing parent directories are created too. Python&#x27;s <code>Path.mkdir</code> has <code>parents=True</code> and <code>exist_ok=True</code>; Rust&#x27;s filesystem module has <code>create_dir_all</code>. These APIs still report real failures, such as a regular file occupying a directory path. Do not hide every exception as though it meant “already exists.”</p>
+<p>Next, inspect whether HEAD exists and write the exact default bytes only if it is absent. Keep the initializer relative to the current working directory. Return success only after these operations succeed. An exit code is the numeric result a process gives its caller: 0 means success here. Diagnostic messages belong on standard error, the separate output channel for problems; this stage does not prescribe success text on standard output.</p>
+<p>If the layout is missing, first check the working directory, not the spelling of every API. If the first run passes but the second fails, inspect the unconditional writes. If HEAD looks right on screen but a byte comparison fails, check for a missing LF, an extra LF, or a literal <code>\\n</code>. If the branch reference file exists in a fresh scratch directory, ask which line of your code invented it.</p>
+</div>
+<h2>Predict, then explain</h2>
+<div class="question">
+<p><strong>Question:</strong> HEAD already says <code>ref: refs/heads/practice</code>, but <code>.git/refs/heads/practice</code> does not exist. Should another <code>init</code> replace HEAD, create an empty branch file, or preserve it?</p>
+<p><strong>Answer:</strong> Preserve it and do not invent the branch file. A named branch without a commit is allowed, and initialization is not a command to switch branches. Replacing the name would lose existing state; creating an empty reference would not create a commit. The invariant is “missing setup is added; existing facts survive.” Try a second safe scratch experiment that puts an ordinary marker file under <code>.git/objects</code> before rerunning init. Its bytes should survive too, even though it is only a marker, not a valid Git object.</p>
+</div>
+<h2 id="contract">Your implementation contract</h2>
+<div class="contract">
+<p>Implement <code>tinygit init</code> in the current working directory. Create <code>.git/objects</code>, <code>.git/refs/heads</code>, and <code>.git/HEAD</code>. A new HEAD contains exactly <code>ref: refs/heads/main\n</code>. Return exit code 0. Repeating init preserves an existing HEAD and existing object bytes. stdout is unspecified. This pack operates at the current directory, without ancestor discovery, worktrees, config processing or bare repositories.</p>
+</div>
+<h2>Work, hints, and a full solution</h2>
+<div class="concept">
+<p>Back in your learner workspace, use:</p>
+<pre><code>temper test
+temper hint
+temper hint --level 2 --stage s01
+temper hint --level 3 --stage s01
+temper solution show --stage s01 --profile python
+temper solution show --stage s01 --profile rust
+temper submit</code></pre>
+<p><code>temper test</code> checks your current implementation. <code>temper hint</code> always defaults to level 1 for your current stage; repeating it does not advance the hint level. <code>temper hint --level 2 --stage s01</code> shows hints through level 2, including concrete snippets. <code>temper hint --level 3 --stage s01</code> includes all three hints and integration guidance. <code>--stage s01</code> selects this lesson. Choose the solution command for your language when you want the complete reference implementation and walkthrough; without explicit stage or profile options, it uses your workspace's current stage and profile. Revealing a solution records assistance but <strong>does not overwrite your files</strong>. Compare one decision at a time, close the reference, and try that decision again yourself. Submit only when you are ready to record your attempt. Opening a later page does not advance your recorded stage.</p>
+</div>
+<h2>Further reading, not required homework</h2>
+<div class="concept">
+<p>Optional deeper reading: Pro Git: Git References expands the distinction between HEAD, branches, and other references. Copy this address when online: <code>https://git-scm.com/book/en/v2/Git-Internals-Git-References</code>. You already have the concepts needed for this stage; this is curiosity, not missing instruction.</p>
+</div>
+<div class="footer"><span>Start with a small working step.</span><a href="s02.html">Read next lesson →</a></div></main></body></html>

@@ -1,5 +1,0 @@
-[
-  "The object identifier covers a header as well as the payload.",
-  "Count bytes and preserve NUL, CRLF and non-UTF-8 data.",
-  "Hash the exact sequence: ASCII blob, space, decimal length, NUL, raw payload."
-]

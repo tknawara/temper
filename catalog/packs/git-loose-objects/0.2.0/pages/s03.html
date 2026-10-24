@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Write a compressed loose object · Temper</title><link rel="stylesheet" href="style.css"></head><body>
+<aside><div class="brand">temper<span>.</span></div><div class="eyebrow">A little practice. Every day.</div><div class="course">Build a Git-compatible<br>loose blob store</div><nav aria-label="Lessons"><a class="" href="s01.html"><small>01</small>Initialize a repository</a><a class="" href="s02.html"><small>02</small>Compute a Git blob identifier</a><a class="active" href="s03.html"><small>03</small>Write a compressed loose object</a><a class="" href="s04.html"><small>04</small>Read stored blob bytes</a><a class="" href="s05.html"><small>05</small>Detect corrupted objects</a></nav><div class="offline">Local lesson · no account<br>Pack 0.2.0 · five stages</div></aside>
+<main><div class="topline"><span>GIT INTERNALS / CONTENT-ADDRESSED STORAGE</span><span>STAGE 03 OF 05 · ~35 MIN</span></div>
+<section class="hero"><div class="eyebrow">Turn an identifier into storage</div><h1>Write a compressed loose object</h1><p class="intro">Now make the object persistent. Its name comes from the raw object representation; compression chooses how that representation is stored on disk.</p></section>
+<figure><img src="../diagrams/s03.svg" alt="Turn an identifier into storage: For hello, the identifier starts b6fc4c… . Its object path begins .git/objects/b6/fc4c… . Decompressing the file should recover blob 5, NUL, hello."><figcaption>A visual model of this stage. Read the explanation below for the full contract.</figcaption></figure>
+<h2>A label is useful only if we can find the envelope again</h2>
+<div class="concept">
+<p>The last stage calculated the identity of some bytes and then forgot them. That is useful for comparison, but not for recovering a recipe tomorrow. Now we put objects in the database created by <code>init</code>. The key idea is to keep two decisions separate: <strong>identity</strong> comes from the complete uncompressed object representation; <strong>storage</strong> uses a compressed encoding of that representation.</p>
+<p>Git calls an object stored in its own file a <strong>loose object</strong>. Loose does not mean unchecked or temporary; it means this storage form keeps objects separately rather than combining many into a packfile. Full Git has packfiles and other space-saving machinery. We are building only the loose-object route, which lets us inspect one object at a time.</p>
+<p>Keep the envelope metaphor from s02, but do not take it literally: the file on disk is not readable header text with a payload sitting behind it. Both header and payload are compressed together. We must undo compression before we can inspect either.</p>
+</div>
+<h2>From forty characters to a filesystem path</h2>
+<div class="concept">
+<p>For the five payload bytes <code>hello</code>, we already calculated:</p>
+<pre><code>identifier: b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0
+prefix:     b6
+remainder:    fc4c620b67d95f953a5c1c1230aaab5db5a1b0
+path:       .git/objects/b6/fc4c620b67d95f953a5c1c1230aaab5db5a1b0</code></pre>
+<p>Take the first two <em>hex characters</em> for the directory name and the remaining thirty-eight for the filename. Do not drop those first two from the identity itself: directory and filename together still spell the full identifier. The split is called <strong>fanout</strong>. Two hex digits have 16 × 16 = 256 possibilities, from <code>00</code> to <code>ff</code>, so the database can spread filenames across up to 256 directories rather than placing all of them directly under <code>objects</code>.</p>
+<p>Create only the prefix directory you need. There is no requirement to make 256 empty directories at initialization. Use path-joining operations rather than fragile string assumptions about separators. The identifier here is computed by your own hash library and rendered as lowercase ASCII, so slicing at characters 2 and 40 is well-defined. Later, when identifiers come from user input, you will need a validation boundary before using them as paths.</p>
+</div>
+<h2>Compression changes storage, not identity</h2>
+<div class="concept">
+<p><strong>Lossless compression</strong> encodes data so that decompression recovers exactly the original bytes. Some inputs become smaller; very short or incompressible inputs can become larger because the compressed format has overhead. Successful compression does not promise a smaller file.</p>
+<p>Git loose objects use a <strong>zlib stream</strong>: a defined wrapper around compressed DEFLATE data, with framing and a checksum. DEFLATE is the compression method. zlib is not the same wrapper as gzip, and a ZIP archive is a different container format that can hold named members. A generic “compress” helper might choose any of these; choose the zlib API deliberately. A <code>.gz</code> file renamed to a forty-character identifier does not become a Git object.</p>
+<p>The flow forks after building the object representation:</p>
+<pre><code>payload: hello
+    |
+    v
+raw object: blob 5 + NUL + hello
+    |                         |
+    v                         v
+SHA-1 -&gt; identifier           zlib compression -&gt; stored file bytes
+    |
+    v
+fanout path selects where those compressed bytes go</code></pre>
+<p>Hash the raw object, not the compressed bytes. Compression settings and library implementations can encode the same raw data differently. If the compressed encoding determined identity, merely changing compression level could rename an unchanged recipe. Instead, decompressing any valid encoding should recover the same twelve bytes, and hashing those twelve bytes produces the same identifier.</p>
+<p>This explains why there is no single “expected compressed hex dump” in this lesson. The invariant is the decoded content, not agreement with one compressor&#x27;s exact output. Compressing only <code>hello</code> is wrong too: it would discard the header, so decompression would not recover the complete Git representation.</p>
+</div>
+<h2>A safe write has an order</h2>
+<div class="concept">
+<p>Add <code>-w</code> to the previous command to request a write:</p>
+<pre><code>printf &#x27;hello&#x27; | tinygit hash-object -w --stdin</code></pre>
+<p>The pipe and <code>--stdin</code> mean the same thing as in s02. <code>-w</code> means “store the object,” not “use a different hash.” With or without it, the identifier must agree. In write mode, <code>.git/objects</code> must already be a directory in the current working directory. Do not helpfully initialize a missing repository: that would hide a wrong working directory and change the contract.</p>
+<p>Plan the write as a sequence. Build the raw object and calculate its identifier. For write mode, require the object database, derive the fanout path, and create the missing prefix directory. If the destination already exists, preserve it. Otherwise compress the full raw object, finish the zlib stream, and write those compressed bytes. Only after the required storage work succeeds should stdout announce the identifier.</p>
+<p>“Finish” matters for streaming compression libraries. Feeding the last payload byte to an encoder does not necessarily emit its final framing bytes. In Rust, <code>ZlibEncoder::finish</code> returns the completed byte buffer and can report an error. In Python, <code>zlib.compress</code> returns a completed stream. Do not treat partially produced bytes as a completed object.</p>
+<p>This is a sequential exercise, not a production storage engine. Checking existence before writing does not prevent another process from racing between the two steps. A direct file write can leave incomplete data after a crash. Real implementations need stronger publication and durability techniques; those are not additional requirements here. Within the stated scope, avoid needless damage by preserving existing files, completing compression before writing, and not printing a success identifier before a failed write.</p>
+</div>
+<h2>Why the second write should do less work</h2>
+<div class="concept">
+<p>Same payload, same header, same raw bytes, same identifier, same path. Storing the same content again therefore needs no second object. This is <strong>deduplication</strong>: identical content shares one stored object, even if many filenames might eventually refer to it.</p>
+<p>There is an extra preservation rule: leave the existing file&#x27;s bytes alone. A different compression level could produce an equally valid encoding, but rewriting it would still violate this stage&#x27;s contract. This rule is stronger than “the second run prints the same hash.” It requires avoiding the overwrite, not merely reproducing a valid object afterward.</p>
+<p>What if the existing file is damaged? This stage does not repair or replace it. Integrity checking comes later. Do not turn a write operation into an unrequested repair tool. Preservation and validation answer different questions.</p>
+</div>
+<h2>Store one object and open the envelope</h2>
+<div class="callout">
+<p>Use the <code>tinygit</code> launcher from s01 so your program&#x27;s location stays absolute while its working directory changes. The Python inspection below works for either implementation; it is an independent reader, not your future <code>cat-file</code> command. In the same shell as that launcher, run:</p>
+<pre><code>(
+  scratch=$(mktemp -d)
+  cd &quot;$scratch&quot; || exit 1
+  pwd
+  tinygit init
+  printf &#x27;hello&#x27; | tinygit hash-object -w --stdin
+  python3 - &lt;&lt;&#x27;PY&#x27;
+from pathlib import Path
+import hashlib
+import zlib
+
+path = Path(&#x27;.git/objects/b6/fc4c620b67d95f953a5c1c1230aaab5db5a1b0&#x27;)
+raw = zlib.decompress(path.read_bytes())
+print(repr(raw))
+print(len(raw))
+print(hashlib.sha1(raw).hexdigest())
+PY
+)</code></pre>
+<p>The parentheses isolate the directory change; <code>mktemp -d</code> creates a fresh directory; <code>cd ... || exit 1</code> stops if entering it fails; and <code>pwd</code> shows the scratch location. Never run the initialization or later storage experiments against Temper&#x27;s own <code>.git</code>. The temporary directory remains for inspection.</p>
+<p><code>python3 -</code> reads Python program text from stdin. <code>&lt;&lt;&#x27;PY&#x27;</code> is a quoted <em>here-document</em>: the shell supplies the lines up to the final <code>PY</code> without expanding their contents. This stdin carries the inspection program, not a blob payload. <code>Path.read_bytes</code> retrieves the compressed file as bytes; <code>zlib.decompress</code> recovers the representation. <code>repr</code> prints a readable description, escaping nonprinting NUL as <code>\x00</code>, rather than writing raw control bytes to the terminal.</p>
+<p>Ignoring the variable scratch path and any unspecified <code>init</code> message, the write command and inspection produce these lines:</p>
+<pre><code>b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0
+b&#x27;blob 5\x00hello&#x27;
+12
+b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0</code></pre>
+<p>Notice that the Python display includes quotes and <code>b</code>; those are descriptions, not bytes in the object. Twelve is the uncompressed byte count, not a promise about the compressed file size. The final hash agrees with the path because we hashed the entire decompressed object, not just <code>hello</code>.</p>
+<p>To explore preservation, stay in a disposable scratch repository and save <code>path.read_bytes()</code> before a second identical write, then compare afterward. Comparing before/after bytes is valid here because the rule explicitly says preserve an existing file. Comparing a <em>new</em> file with an arbitrarily chosen compressor&#x27;s output would be too strict. A stronger experiment replaces only this scratch object&#x27;s encoding with another valid zlib compression level before the second write; TinyGit must leave that encoding alone too.</p>
+</div>
+<h2>Implementation choices and debugging clues</h2>
+<div class="callout pitfall">
+<p>Keep one shared raw-object construction path for hash-only and write modes. If you construct the header twice independently, one branch can accidentally count characters while the other counts bytes. Python can join a <code>Path</code> with <code>oid[:2]</code> and <code>oid[2:]</code>, then use <code>zlib.compress(raw)</code>. Rust can join the corresponding string slices and feed <code>raw</code> to <code>flate2::write::ZlibEncoder</code>. These are building blocks; the staged hints show focused snippets when you want them.</p>
+<p>If decompression fails immediately, check for a plain uncompressed file, a gzip wrapper, or an unfinished stream. If decompression yields only the payload, the header was left outside compression. If decompression yields correct bytes but the path is wrong, check that you hashed those raw bytes and split at two hex characters, not two digest bytes. Two digest bytes would occupy four hex characters.</p>
+<p>If a missing repository prints an identifier before failing, move success output after storage. Failure here means exit code 1, a nonempty message on stderr, and no stdout. If hash-only mode suddenly fails outside repositories, your repository check escaped the <code>-w</code> branch. If a repeat write changes bytes, inspect whether the existence decision happens before opening or truncating the destination.</p>
+</div>
+<h2>Predict, then explain</h2>
+<div class="question">
+<p><strong>Question:</strong> Two zlib streams decompress to exactly <code>b&quot;blob 5\0hello&quot;</code> but have different bytes on disk. Must they have different object addresses? May a second write replace the first with the other encoding?</p>
+<p><strong>Answer:</strong> Both belong at the same address because the uncompressed representation determines identity. But a second write must not replace an existing encoding in this exercise: preservation is a separate requirement. This is the difference between “another valid representation exists” and “this operation is allowed to rewrite existing state.”</p>
+</div>
+<h2 id="contract">Your implementation contract</h2>
+<div class="contract">
+<p>Add <code>tinygit hash-object -w --stdin</code>. Require <code>.git/objects</code> to exist. Compute the same identifier as s02. Compress the complete header-plus-payload with zlib and write it to <code>.git/objects/&lt;first two hex characters&gt;/&lt;remaining 38&gt;</code>. Print the identifier and LF, exit 0. The compressed byte sequence need not match a particular zlib level; decompressed bytes must match. Preserve an existing object at that identifier. Missing repository returns exit 1, nonempty stderr, and empty stdout. No crash durability or concurrent writer guarantee is claimed by this stage.</p>
+</div>
+<h2>Work, hints, and a full solution</h2>
+<div class="concept">
+<p>Return to the Temper learner workspace for:</p>
+<pre><code>temper test
+temper hint
+temper hint --level 2 --stage s03
+temper hint --level 3 --stage s03
+temper solution show --stage s03 --profile python
+temper solution show --stage s03 --profile rust
+temper submit</code></pre>
+<p><code>temper hint</code> always requests level 1 for your current stage; repeated calls do not advance it. <code>temper hint --level 2 --stage s03</code> shows hints through level 2, including concrete snippets. <code>temper hint --level 3 --stage s03</code> includes all three hints, adding integration and debugging guidance. <code>--stage s03</code> selects this stage explicitly. Choose the <code>solution show</code> command for your language to see a full cumulative implementation and walkthrough. Without explicit stage or profile options, that command uses your workspace's current stage and profile. Revealing it records assistance but <strong>does not overwrite your files</strong>. Compare the order of operations, then close the solution and explain why the success print comes last. <code>temper test</code> checks your current work; <code>temper submit</code> records an attempt when ready. Viewing a lesson is not stage advancement.</p>
+</div>
+<h2>Further reading, not required homework</h2>
+<div class="concept">
+<p>Optional deeper reading: Pro Git: Git Objects demonstrates the same header, hashing, fanout, and zlib storage relationship. Copy this address when online: <code>https://git-scm.com/book/en/v2/Git-Internals-Git-Objects</code>. This chapter supplies everything needed for our deliberately smaller writer.</p>
+</div>
+<div class="footer"><a href="s02.html">← Previous lesson</a><a href="s04.html">Read next lesson →</a></div></main></body></html>

@@ -291,13 +291,14 @@ def main() -> int:
         assert {item["id"] for item in catalog["exercises"]} >= {
             "git-loose-objects",
             "binary-cli",
+            "redis-server",
         }
         assert all(
             item["qualification"]["status"] == "qualified"
             for item in catalog["exercises"]
         )
         for profile in ["python", "rust"] if args.profile == "all" else [args.profile]:
-            for pack in ["git-loose-objects", "binary-cli"]:
+            for pack in sorted(item["id"] for item in catalog["exercises"]):
                 exercise(journey, pack, profile)
     finally:
         journey.close()

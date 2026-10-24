@@ -1,0 +1,5 @@
+[
+  "Put one byte-keyed map outside the accept loop and pass it into connection handlers. Buffers belong to connections; stored data belongs to the server. Empty values are present values, not absence.",
+  "Observe absence explicitly. Python (values are always bytes):\n```python\nvalue = store.get(key)\nif value is None:\n    reply = b\"$-1\\r\\n\"\n```\nRust (store is a HashMap<Vec<u8>, Vec<u8>> and key is a &[u8]):\n```rust\nlet present = store.get(key).is_some();\n```\nPython None and Rust None mean no association. An empty byte sequence is still present. Format the present branch as a bulk string with its byte length, even when that length is zero.",
+  "Validate arity before mutation. For DEL, remove arguments sequentially and count successful removals; for EXISTS, count each argument's membership without removing or deduplicating. Debug with SET on client A, then GET on a newly connected B. If only B loses the value, inspect map lifetime before changing the parser."
+]

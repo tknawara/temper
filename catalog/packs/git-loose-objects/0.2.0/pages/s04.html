@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Read stored blob bytes · Temper</title><link rel="stylesheet" href="style.css"></head><body>
+<aside><div class="brand">temper<span>.</span></div><div class="eyebrow">A little practice. Every day.</div><div class="course">Build a Git-compatible<br>loose blob store</div><nav aria-label="Lessons"><a class="" href="s01.html"><small>01</small>Initialize a repository</a><a class="" href="s02.html"><small>02</small>Compute a Git blob identifier</a><a class="" href="s03.html"><small>03</small>Write a compressed loose object</a><a class="active" href="s04.html"><small>04</small>Read stored blob bytes</a><a class="" href="s05.html"><small>05</small>Detect corrupted objects</a></nav><div class="offline">Local lesson · no account<br>Pack 0.2.0 · five stages</div></aside>
+<main><div class="topline"><span>GIT INTERNALS / CONTENT-ADDRESSED STORAGE</span><span>STAGE 04 OF 05 · ~30 MIN</span></div>
+<section class="hero"><div class="eyebrow">Retrieve without interpretation</div><h1>Read stored blob bytes</h1><p class="intro">A content store earns its usefulness when it returns exactly what was stored. The payload is allowed to be text, binary data, or empty.</p></section>
+<figure><img src="../diagrams/s04.svg" alt="Retrieve without interpretation: A stored hello payload produces five stdout bytes: 68 65 6c 6c 6f. There is no sixth 0a byte. An empty blob produces zero bytes."><figcaption>A visual model of this stage. Read the explanation below for the full contract.</figcaption></figure>
+<h2>Open the parcel, not the contents</h2>
+<p>So far, TinyGit can put a blob into its object store. Now imagine saving a tiny drawing, closing the program, and asking for that drawing tomorrow. Computing an identifier is not enough: the store must give back the exact bytes. A reader that quietly replaces an unfamiliar character or adds a friendly newline has changed the drawing.</p>
+<p>Think of the loose object as a parcel. Its filename is the retrieval label, zlib is the outer wrapping, and the Git header is a note describing the contents. Your task is to remove the wrapping and note, then return the contents untouched. The metaphor stops there: compression is not protection against a malicious sender, and a filename is not proof that the contents are correct. Stage 05 will check those claims independently.</p>
+<p><code>tinygit cat-file -p &lt;oid&gt;</code> is the new command. Replace <code>&lt;oid&gt;</code> with the complete object identifier, without angle brackets. In Git, <code>-p</code> requests a readable presentation of an object; for the blobs supported here, that means the original payload itself. A blob is a sequence of bytes, not necessarily a text document.</p>
+<h2>An identifier is not a path</h2>
+<p>An object identifier in this exercise has exactly 40 characters, all from <code>0123456789abcdef</code>. Hexadecimal writes each byte using two characters. The identifier is the lowercase hexadecimal rendering of the 20-byte SHA-1 digest introduced earlier. Forty characters is a format rule, not permission to accept any forty-character string.</p>
+<p>Check that rule before slicing the string or joining path components. Only then use its first two characters as the directory and its remaining 38 as the filename under <code>.git/objects</code>. For example, an identifier beginning <code>ab</code> belongs under <code>.git/objects/ab/</code>; you still need all the remaining characters to choose the file. Do not search for a matching abbreviation.</p>
+<p>Why this order? A path-like argument such as <code>../notes</code> is a request to navigate the filesystem, not an object address. A strict alphabet rejects slashes, dots, whitespace, and uppercase letters together. In Rust there is another benefit: validating ASCII bytes before string slicing establishes that offsets two and forty are character boundaries. Arbitrary Unicode strings do not have that property.</p>
+<p>This is a useful boundary, not a complete filesystem security system. It prevents the identifier itself from being a path; it does not solve hostile symlinks or concurrent changes to the repository. Those concerns are outside this exercise. A syntactically valid identifier can also name an object that does not exist. Report that as an error, not as an empty blob: absence and an existing zero-byte payload are different facts.</p>
+<h2>Undo the wrapping in the right order</h2>
+<p>Read the stored file as bytes. It contains a zlib stream, not the raw payload and not a ZIP archive. Decompression produces the complete Git representation: a header, one separator byte, and the payload. Hashing in previous stages used this uncompressed representation; the read operation now takes it apart.</p>
+<p>For the five-byte payload <code>hello</code>, the representation is written as <code>blob 5\0hello</code>. Here <code>\0</code> is explanatory notation for one zero-valued byte, called NUL. It is not a backslash followed by the digit zero. <code>blob 5</code> occupies six bytes; the separator occupies one; the payload occupies five.</p>
+<pre><code>header:     62 6c 6f 62 20 35
+separator:  00
+payload:    68 65 6c 6c 6f</code></pre>
+<p>Find the first NUL in the decompressed bytes. Everything before it is the header; everything after it is the payload. Do not split the payload into fields, trim it, or decode it as text. This is the point where a byte-oriented interface saves you work: you do not need to understand a picture to return a picture.</p>
+<p>Consider the representation <code>blob 4\0A\0B\n</code>. The payload bytes are <code>41 00 42 0a</code>: A, NUL, B, newline. There are two NUL bytes in the representation, but only the first is structural. Splitting on every NUL would break the payload apart. Removing the final newline would be just as wrong as adding one.</p>
+<p>A focused parser fragment in Python is:</p>
+<pre><code>header, separator, payload = raw.partition(b&quot;\0&quot;)</code></pre>
+<p><code>partition</code> stops at the first occurrence. If it found none, <code>separator</code> is empty; treat that as a malformed representation rather than pretending the whole buffer is content. In Rust, the corresponding operation is finding a position, then borrowing the bytes after it:</p>
+<pre><code>let delimiter = raw.iter().position(|&amp;byte| byte == 0);</code></pre>
+<p>The result is an <code>Option</code>: <code>None</code> means there is no separator. Handle that case before taking a slice. These fragments identify the boundary; they are not a complete reader or the corruption checks from the next stage.</p>
+<h2>Stdout is a delivery channel</h2>
+<p>Standard output, or stdout, is the stream a shell can display, redirect into a file, or pipe to another program. Standard error, or stderr, is a separate stream for explanations when something goes wrong. Returning a blob through stdout makes the reader useful without teaching it about every file format.</p>
+<p>Keep stdout strictly for the payload. Python's <code>print(payload)</code> prints a representation such as <code>b'hello'</code> and normally adds a newline. Decoding the payload first can fail on non-text bytes or transform them if replacement decoding is used. Instead, the relevant API is <code>sys.stdout.buffer.write(payload)</code>. In Rust, import <code>std::io::Write</code> and use <code>write_all</code> on stdout rather than <code>println!</code>. <code>write_all</code> handles a writer accepting only part of a slice at a time.</p>
+<p>For <code>hello</code>, success emits exactly five bytes. There is no sixth <code>0a</code> byte. When you display this directly in a terminal, your next shell prompt may appear immediately after <code>hello</code>; that awkward appearance is evidence of fidelity, not something to fix. For an empty blob, success emits zero bytes and exits successfully. For a missing object, emit zero stdout bytes too, but exit 1 and explain the failure on stderr.</p>
+<h2>A safe byte experiment</h2>
+<p>Use a disposable repository, never Temper's managed workspace or a repository holding your work. The following standalone Python experiment creates its own temporary directory and removes only that directory when it finishes. It uses system Git as a reference and does not modify your implementation. Run it where Python 3 and Git are available.</p>
+<pre><code>python3 - &lt;&lt;&#x27;PY&#x27;
+import pathlib, subprocess, tempfile, zlib
+with tempfile.TemporaryDirectory() as directory:
+    root = pathlib.Path(directory)
+    subprocess.run([&quot;git&quot;, &quot;init&quot;, &quot;--quiet&quot;, directory], check=True)
+    payload = b&quot;A\0B\n&quot;
+    oid = subprocess.check_output(
+        [&quot;git&quot;, &quot;hash-object&quot;, &quot;-w&quot;, &quot;--stdin&quot;], cwd=root,
+        input=payload).decode(&quot;ascii&quot;).strip()
+    stored = root / &quot;.git&quot; / &quot;objects&quot; / oid[:2] / oid[2:]
+    raw = zlib.decompress(stored.read_bytes())
+    returned = subprocess.check_output([&quot;git&quot;, &quot;cat-file&quot;, &quot;-p&quot;, oid], cwd=root)
+    print(&quot;representation:&quot;, raw.hex(&quot; &quot;))
+    print(&quot;returned:&quot;, returned.hex(&quot; &quot;))
+PY</code></pre>
+<p>The shell's <code>&lt;&lt;'PY'</code> notation feeds the following lines to Python as its program; the final <code>PY</code> closes that input. <code>--quiet</code> reduces initialization chatter, <code>-w</code> stores the object, and <code>--stdin</code> supplies its payload through standard input. <code>cwd=root</code> makes each object command operate in the temporary repository. Capturing the output as bytes avoids terminal interpretation. Only the printed identifier is decoded as ASCII; the blob never is.</p>
+<p>Predict before running: the representation begins <code>62 6c 6f 62 20 34 00</code>, which spells <code>blob 4</code> and the separator. The returned bytes are <code>41 00 42 0a</code>. Change the payload to <code>b""</code>: the representation now has header <code>blob 0</code> and a separator, while the returned hex string is empty. Change it to <code>b"\xff\0"</code>: retrieval still works even though <code>ff</code> is not a valid standalone UTF-8 character. The hexadecimal display is an inspection aid, not what <code>cat-file</code> should output.</p>
+<h2>Assemble the reader</h2>
+<p>Keep the command dispatcher small: recognize <code>cat-file -p</code> plus one identifier, then hand that identifier to your reader. Validate its spelling, construct the fanout path, read compressed bytes, decompress, find the first separator, and finally write the payload. Preserve the existing init and hash commands. Send filesystem and parsing failures through your existing error path so diagnostics cannot become payload bytes.</p>
+<p>At this stage, the successful object fixtures have valid blob headers and matching identities. Do not confuse that teaching assumption with a guarantee about arbitrary disk contents. Missing files and malformed identifiers must already fail cleanly; the next chapter strengthens the reader against corrupt representations. If your experiment yields the header on stdout, you removed only the compression layer. If it yields quotes or <code>b'...'</code>, you printed a representation. If it loses a newline, look for <code>strip</code>, <code>trim</code>, or line-based input/output.</p>
+<h2>Predict, then explain</h2>
+<p>Suppose the payload begins with NUL. Should the reader skip two NUL bytes? No: in <code>blob 2\0\0X</code>, the first NUL ends the header and the second is the first payload byte. Return <code>00 58</code>. The first delimiter is a boundary; its value does not become forbidden inside the data.</p>
+<p>Would changing the original file's name change the returned blob? No. A blob stores content without its filename. Full Git uses tree objects to connect names, modes, and object identifiers, and commit objects to connect trees to history and metadata. Those structures, branches with commits, packfiles, and checkout are not implemented here. You have built one useful component of Git, not a complete version-control system.</p>
+<h2>Help that meets you where you are</h2>
+<p>From your Temper learner workspace, <code>temper hint</code> shows level 1 every time; it does not advance automatically. Request level 2 or 3 explicitly to receive all hints up to that level:</p>
+<pre><code>temper hint
+temper hint --level 2 --stage s04
+temper hint --level 3 --stage s04
+temper solution show --stage s04 --profile python
+temper solution show --stage s04 --profile rust</code></pre>
+<p>The two solution commands are alternatives for the two language profiles. Revealing a full solution records assistance but does not overwrite your files. The complete implementation stays in the CLI solution view, not in this page. Try the first hint, make one small change, and compare your byte-handling choices with the private walkthrough only if you need it. After studying a solution, close it and rebuild the reader from your own explanation of the data flow.</p>
+<h2 id="contract">Your implementation contract</h2>
+<div class="contract">Add <code>tinygit cat-file -p &lt;oid&gt;</code>. Accept exactly 40 lowercase hex characters. Read the loose object in the current repository, decompress zlib data, and write only the payload bytes to stdout, with no added newline. Valid objects in this stage have a valid blob header and matching identity. A missing object or malformed identifier returns exit 1, nonempty stderr and empty stdout. Do not accept paths or abbreviated identifiers. Keep all previous commands working.</div>
+<h2>Work, test, then submit</h2>
+<pre><code>temper test
+temper submit</code></pre>
+<p>Run these commands from your Temper learner workspace. Reading ahead does not advance your recorded stage. Before submitting, explain why a zero-byte successful result and a zero-byte failed result are distinguishable.</p>
+<div class="footer"><a href="s03.html">← Previous lesson</a><a href="s05.html">Read next lesson →</a></div></main></body></html>

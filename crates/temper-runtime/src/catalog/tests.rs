@@ -5,7 +5,7 @@ use std::process::Command;
 
 type TestResult<E = Box<dyn std::error::Error>> = std::result::Result<(), E>;
 fn example() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/packs/binary-cli/0.1.0")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/packs/binary-cli/0.2.0")
 }
 fn store(root: &Path) -> registry::Store {
     registry::Store {
@@ -32,7 +32,7 @@ fn mutate_manifest(path: &Path, pointer: &str, value: Value) -> TestResult {
 fn supplied_packs_pass_static_admission() -> TestResult {
     load_pack(&example())?;
     load_pack(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/packs/git-loose-objects/0.1.0"),
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/packs/git-loose-objects/0.2.0"),
     )?;
     Ok(())
 }

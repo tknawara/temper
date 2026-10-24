@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "id": "binary-cli",
+  "version": "0.2.0",
+  "title": "Bytepipe: binary-safe CLI input and output",
+  "summary": "Two hands-on stages: preserve an opaque byte stream, then validate and extract one length-prefixed frame.",
+  "platform": "linux-x86_64",
+  "sources": "SOURCES.md",
+  "tester": {
+    "argv": [
+      "python3",
+      "{pack}/tests/run.py",
+      "--request",
+      "{run}/request.json",
+      "--result",
+      "{run}/result.json"
+    ],
+    "timeout_seconds": 90
+  },
+  "profiles": {
+    "python": {
+      "starter": "starters/python",
+      "build": [
+        "python3",
+        "{pack}/tools/build.py",
+        "python",
+        "{workspace}",
+        "{artifact}"
+      ],
+      "run": [
+        "python3",
+        "{artifact}/main.py"
+      ],
+      "validation": "required"
+    },
+    "rust": {
+      "starter": "starters/rust",
+      "build": ["python3", "{pack}/tools/build.py", "rust", "{workspace}", "{artifact}"],
+      "run": ["{artifact}/bytepipe"],
+      "validation": "required"
+    }
+  },
+  "stages": [
+    {
+      "id": "s01",
+      "title": "Copy bytes without interpretation",
+      "minutes": 30,
+      "tests": [
+        "copy-basic",
+        "copy-binary",
+        "copy-empty",
+        "copy-boundary",
+        "copy-usage",
+        "copy-effects"
+      ],
+      "requires": [],
+      "spec": "stages/s01/spec.md",
+      "hints": "stages/s01/hints.json",
+      "explanation": "stages/s01/explanation.md",
+      "page": "pages/s01.html",
+      "diagram": "diagrams/s01.svg",
+      "solutions": {
+        "python": "solutions/python/s01",
+        "rust": "solutions/rust/s01"
+      }
+    },
+    {
+      "id": "s02",
+      "title": "Validate a frame before emitting its payload",
+      "minutes": 45,
+      "tests": [
+        "frame-basic",
+        "frame-empty",
+        "frame-binary",
+        "frame-max",
+        "frame-short-header",
+        "frame-truncated",
+        "frame-trailing",
+        "frame-big-endian",
+        "frame-usage"
+      ],
+      "requires": [
+        "s01"
+      ],
+      "spec": "stages/s02/spec.md",
+      "hints": "stages/s02/hints.json",
+      "explanation": "stages/s02/explanation.md",
+      "page": "pages/s02.html",
+      "diagram": "diagrams/s02.svg",
+      "solutions": {
+        "python": "solutions/python/s02",
+        "rust": "solutions/rust/s02"
+      }
+    }
+  ],
+  "mutants": [
+    {
+      "id": "rust-append-newline", "profile": "rust",
+      "path": "mutants/rust-append-newline", "stage": "s01",
+      "kill_tests": ["copy-empty", "copy-basic"]
+    },
+    {
+      "id": "rust-little-endian", "profile": "rust",
+      "path": "mutants/rust-little-endian", "stage": "s02",
+      "kill_tests": ["frame-big-endian"]
+    },
+    {
+      "id": "rust-partial-output", "profile": "rust",
+      "path": "mutants/rust-partial-output", "stage": "s02",
+      "kill_tests": ["frame-truncated"]
+    },
+    {
+      "id": "rust-ignore-tail", "profile": "rust",
+      "path": "mutants/rust-ignore-tail", "stage": "s02",
+      "kill_tests": ["frame-trailing"]
+    },
+    {
+      "id": "append-newline",
+      "profile": "python",
+      "path": "mutants/append-newline",
+      "stage": "s01",
+      "kill_tests": [
+        "copy-empty",
+        "copy-basic"
+      ]
+    },
+    {
+      "id": "normalize-crlf",
+      "profile": "python",
+      "path": "mutants/normalize-crlf",
+      "stage": "s01",
+      "kill_tests": [
+        "copy-binary"
+      ]
+    },
+    {
+      "id": "little-endian",
+      "profile": "python",
+      "path": "mutants/little-endian",
+      "stage": "s02",
+      "kill_tests": [
+        "frame-big-endian"
+      ]
+    },
+    {
+      "id": "partial-output",
+      "profile": "python",
+      "path": "mutants/partial-output",
+      "stage": "s02",
+      "kill_tests": [
+        "frame-truncated"
+      ]
+    },
+    {
+      "id": "ignore-tail",
+      "profile": "python",
+      "path": "mutants/ignore-tail",
+      "stage": "s02",
+      "kill_tests": [
+        "frame-trailing"
+      ]
+    },
+    {
+      "id": "empty-is-error",
+      "profile": "python",
+      "path": "mutants/empty-is-error",
+      "stage": "s02",
+      "kill_tests": [
+        "frame-empty"
+      ]
+    }
+  ],
+  "author_checks": [
+    {
+      "id": "independent-oracle",
+      "argv": [
+        "python3",
+        "{pack}/tools/oracle_check.py"
+      ]
+    },
+    {
+      "id": "lesson-assets",
+      "argv": [
+        "python3",
+        "{pack}/tools/check_lessons.py"
+      ]
+    },
+    {
+      "id": "harness-categories",
+      "argv": [
+        "python3",
+        "{pack}/tools/check_harness.py"
+      ]
+    }
+  ]
+}

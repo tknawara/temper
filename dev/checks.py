@@ -193,7 +193,7 @@ def main() -> None:
                     "--manifest-path",
                     str(
                         ROOT
-                        / "catalog/packs/git-loose-objects/0.1.0/starters/rust/Cargo.toml"
+                        / "catalog/packs/git-loose-objects/0.2.0/starters/rust/Cargo.toml"
                     ),
                 ],
                 evidence / "exercise-fetch.log",

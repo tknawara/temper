@@ -17,10 +17,10 @@ STYLE = """
 }
 @media (prefers-color-scheme:dark) {
   :root {
-    --bg:#101b16; --fg:#e2ece5; --surface:#17261e; --border:#405e4d;
-    --eyebrow:#94bda5; --muted:#acbfb1; --footer:#acbfb1; --link:#9ad9b7;
-    --code-bg:#0a1510; --label:#e7bb92; --help-bg:#1a3327;
-    --help-border:#68b78e; --shadow:#0003;
+    --bg:#17181c; --fg:#e3e5e8; --surface:#22252d; --border:#4e5564;
+    --eyebrow:#b7bbc6; --muted:#b7bbc6; --footer:#b7bbc6; --link:#9bbcff;
+    --code-bg:#14161b; --code-fg:#d4dae5; --label:#d4b078; --help-bg:#22252d;
+    --mark-bg:#433829; --mark-fg:#e8c791; --help-border:#9bbcff; --shadow:#0003;
   }
 }
 *{box-sizing:border-box}

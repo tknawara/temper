@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tinyredis · s02 · Parse a continuous byte stream</title><link rel="stylesheet" href="style.css"></head>
+<body><a class="skip" href="#main">Skip to lesson</a><header><a href="s01.html">Tinyredis · five stages</a><nav aria-label="Stages"><a href="s01.html">1 · Listen and speak RESP</a><a href="s02.html" aria-current="page">2 · Parse a continuous byte stream</a><a href="s03.html">3 · Share binary-safe key/value state</a><a href="s04.html">4 · Serve clients and increment atomically</a><a href="s05.html">5 · Expire values with monotonic deadlines</a></nav></header><main id="main"><h1>Parse a continuous byte stream</h1><p>This is a cumulative educational RESP2 subset, not a production Redis server. No persistence, replication, pub/sub, authentication, TLS or RESP3 is implemented. Readiness, limits and exact errors are pack-specific. Redis is not needed to run the lessons or learner checks.</p><p><a href="#contract">Stage contract</a> · <a href="#protocol">Wire protocol</a></p>
+<section aria-labelledby="objective"><h2 id="objective">Objective</h2>
+<p>Parse bounded RESP frames across arbitrary TCP fragments and answer pipelined requests in order.</p>
+</section>
+<section aria-labelledby="prerequisites"><h2 id="prerequisites">Prerequisite recap</h2>
+<p>Stage 1 separated the listener from each connected socket and encoded a simple-string reply. Now keep a connection open for many requests. TCP preserves byte order but has no message boundaries.</p>
+</section>
+<h2>TCP is a ribbon, not a stack of envelopes</h2>
+<p>The first chapter&#x27;s desk could answer one simple greeting. Now a client wants several replies without reconnecting. It may send the next request before receiving the previous reply; this is called pipelining. It saves waiting between requests, but does not change the order of bytes or commands. Your parser, the part that recognizes structured messages, must recover the same frames regardless of how the operating system divides reads.</p>
+<p>Suppose a client writes two requests at once. One server read might contain both, only the first few bytes, or the first request plus half the second. Conversely, three client writes may arrive in one read. TCP preserves order, not write boundaries. Do not add sleeps to make a parser work: a different machine can change the grouping again.</p>
+<h2>Walk a cursor through the stream</h2>
+<p>A cursor is simply “the next byte to consume.” For an array, first read its count. For each element, read the dollar marker and length header, consume exactly that many payload bytes, and then require two terminator bytes. Header parsing and payload parsing are different jobs. A header ends at CRLF; a payload ends at its declared byte count, even when its contents include CRLF.</p>
+<p>Here is the binary ECHO example below, expanded into positions. Offsets are decimal, byte values are hexadecimal. The argument contains a zero byte, ff (not valid by itself as UTF-8 text), and CRLF.</p>
+<pre><code>00..03: 2a 32 0d 0a             array of two
+04..07: 24 34 0d 0a             four-byte command
+08..13: 45 43 48 4f 0d 0a       E C H O, then terminator
+14..17: 24 34 0d 0a             four-byte argument
+18..21: 00 ff 0d 0a             argument itself
+22..23: 0d 0a                   argument terminator
+24..37: 2a 31 0d 0a 24 34 0d 0a 50 49 4e 47 0d 0a
+                                next complete PING frame</code></pre>
+<p>Read A in the worked example stops after offset 9. The parser still needs H and O, not a new header. Read B ends after offset 19. Read C begins with the last two payload bytes; treating those as the terminator would shift every subsequent boundary. Once offset 23 is consumed, emit the ECHO reply and start the next frame at offset 24. No additional socket read is needed if those bytes are already buffered.</p>
+<p>There are three outcomes, not two: complete, incomplete, and invalid. Incomplete means wait for bytes; it is not yet evidence of a protocol error. EOF means the peer has ended its sending stream: an unfinished frame then closes without a reply. Invalid means an observed byte or length already violates the contract. Send the exact protocol error and close that connection because guessing where the next frame starts would be unsafe. A fully parsed unknown command is different: you know its boundary, so send its command error and continue.</p>
+<h2>Try two requests, then disturb the delivery</h2>
+<p>Use a fresh instance of your learner server and the port input from stage 1. This client sends two frames together and collects the entire expected reply rather than assuming one recv returns it all.</p>
+<pre><code>import socket
+port = int(input(&quot;Server&#x27;s actual port: &quot;))
+parts = [b&quot;*2\r\n$4\r\nEC&quot;, b&quot;HO\r\n$4\r\n\x00\xff&quot;,
+         b&quot;\r\n\r\n*1\r\n$4\r\nPING\r\n&quot;]
+with socket.create_connection((&quot;127.0.0.1&quot;, port), timeout=2) as client:
+    client.sendall(b&quot;&quot;.join(parts))
+    reply = bytearray()
+    while len(reply) &lt; 17:
+        part = client.recv(17 - len(reply))
+        if not part:
+            break
+        reply.extend(part)
+    print(bytes(reply))</code></pre>
+<p>Predict the result: ten bytes for the bulk ECHO reply, then seven for PONG. Now replace the one sendall with a loop calling sendall for each part. The result must be unchanged. This experiment deliberately changes writes, but cannot force particular read boundaries; use the trace to reason about every split, not just those observed once. A UTF-8 decoder is unnecessary here and will reject ff. Keep the payload as bytes all the way through.</p>
+<p>For implementation, keep one reader for the whole connection, not one per command. Validate canonical decimal fields and their limits before reserving payload storage. In particular, a header cannot grow without bound while you wait for its CRLF. Length zero is valid for a bulk string, but not for the array count. After parsing, check command arity separately. This separation makes debugging much friendlier: wrong bytes mean framing trouble; a correct frame with the wrong number of arguments means dispatch trouble.</p>
+<section aria-labelledby="concepts"><h2 id="concepts">New concepts</h2>
+<p>A parser needs a cursor: first consume a CRLF-terminated count, then each bulk length, exactly that many payload bytes and its terminator. A payload may itself contain CRLF, so searching for a newline cannot find its end. Retain unconsumed bytes when one read contains multiple frames. Incomplete input is not malformed input: wait for more bytes unless EOF occurs. Bound lengths before allocating or reading payloads. Distinguish parser failure (the stream can no longer be trusted) from a valid frame containing an unsupported command.</p>
+</section>
+<section aria-labelledby="example"><h2 id="example">Worked example</h2>
+<pre><code>Read A: *2\r\n$4\r\nEC
+Read B: HO\r\n$4\r\n\x00\xff
+Read C: \r\n\r\n*1\r\n$4\r\nPING\r\n
+After A: ECHO payload has 2 of 4 bytes; no reply.
+After B: ECHO complete; its argument has 2 of 4 bytes.
+After C: argument = hex 00 ff 0d 0a; next CRLF terminates it.
+Reply 1: $4\r\n\x00\xff\r\n\r\n
+Reply 2: +PONG\r\n</code></pre><p>The first CRLF in read C completes the four-byte binary payload; the second terminates that bulk string. The PING frame is already buffered and must not be dropped. Reply 1 is ten bytes: four header bytes, four payload bytes and two terminator bytes.</p>
+</section>
+<section aria-labelledby="diagram"><h2 id="diagram">State and byte flow</h2>
+<figure><img src="../diagrams/s02.svg" alt="Three reads contribute to one ECHO frame. Read A stops inside ECHO; B stops inside its binary argument; C completes the argument and contains a complete PING. The parser emits a bulk reply before PONG."><figcaption>Three reads contribute to one ECHO frame. Read A stops inside ECHO; B stops inside its binary argument; C completes the argument and contains a complete PING. The parser emits a bulk reply before PONG.</figcaption></figure>
+</section>
+<section aria-labelledby="contract"><h2 id="contract">Normative stage contract</h2>
+<p>Run the provided executable argv followed by --port PORT, where PORT is decimal 0..65535. Bind only 127.0.0.1; 0 requests an OS-assigned port. After listening, flush exactly LISTENING 127.0.0.1:&lt;actual-port&gt;\n to stdout. No other successful stdout output is allowed; replies go to the client socket. Keep serving until terminated. Invalid CLI arguments exit 2 with nonempty stderr and no readiness line. Paths to the executable and its parents need not be UTF-8; in Rust skip argv[0] using args_os before decoding options.</p>
+<p>Apply the full protocol contract below and keep valid connections open. PING takes exactly one array element and returns +PONG\r\n. ECHO takes exactly two elements and returns its argument as a bulk string: $&lt;byte-length&gt;\r\n&lt;payload&gt;\r\n. Empty, NUL-containing, CRLF-containing and non-UTF-8 payloads are valid. Consume arbitrary fragmentation and multiple pipelined frames; preserve reply order. All s01 behavior remains required.</p>
+</section>
+<section aria-labelledby="protocol"><h2 id="protocol">Protocol and subset boundaries</h2>
+<p>Requests are RESP2 arrays of non-null bulk strings. From s02, array count is 1..16 and every bulk length is 0..65536 inclusive. Length fields use canonical unsigned decimal: 0 or a nonzero first digit followed by digits. CRLF means bytes 0d 0a; lengths count bytes, not characters. No inline commands, negative/null lengths, nested arrays or other request types are supported. Commands and options are ASCII case-insensitive; keys and payloads remain opaque bytes. One complete valid frame produces exactly one reply. TCP reads do not define frame boundaries. EOF mid-frame closes that client without a reply. Invalid framing or limits sends -ERR protocol error\r\n then closes that client, not the server. An unknown command sends -ERR unknown command\r\n; wrong arity or options sends -ERR wrong number of arguments\r\n. These command errors leave the connection usable. These limits, exact error spellings and readiness handshake are this pack&#x27;s contract, not claims about all Redis versions.</p>
+</section>
+<section aria-labelledby="edge-cases"><h2 id="edge-cases">Edge cases</h2>
+<p>An empty ECHO argument returns $0\r\n\r\n, not $-1\r\n. *0, *17, $65537 and $01 length fields are protocol errors. A declared payload cut short by EOF causes a close without reply. A valid unknown command permits a following PING on the same connection.</p>
+</section>
+<section aria-labelledby="practice"><h2 id="practice">Try it locally</h2>
+<p>Run your Python entry point as python3 main.py --port 0, or your Rust tinyredis executable with --port 0. Read its flushed readiness line to discover the port; do not reserve a port in a separate process. Use the stage checker to send the exact byte examples and inspect structured diagnostics. When exploring manually, use a binary-capable socket client and encode commands as RESP arrays; a line-oriented terminal or modern Redis client may send unsupported inline commands or handshake commands. Compare raw reply bytes, not stripped text. Stop the server after the experiment.</p>
+</section>
+<section aria-labelledby="mistake"><h2 id="mistake">Common misconception</h2>
+<p>“One recv equals one request.” A read can end halfway through a header or contain several complete requests. Neither read size nor packet size is part of RESP.</p>
+</section>
+<section aria-labelledby="self-check"><h2 id="self-check">Check your understanding</h2>
+<p>If a payload length is 4 and its first two bytes are CRLF, how many more payload bytes must be consumed before checking the terminator?</p>
+</section>
+<h2>Help without losing your work</h2>
+<p>From your Temper exercise workspace, request the first hint or select a higher level explicitly. --stage selects this chapter. The default is always level 1; --level 2 or --level 3 includes hints up to that level, rather than advancing automatically.</p>
+<pre><code>temper hint --stage s02
+temper hint --stage s02 --level 2
+temper hint --stage s02 --level 3</code></pre>
+<p>When you need the complete solution, choose your implementation language:</p>
+<pre><code>temper solution show --stage s02 --profile python
+temper solution show --stage s02 --profile rust</code></pre>
+<p>Revealing a solution records assistance but does not overwrite your files. Full source and its walkthrough are deliberately available through that command, not hidden in this page. Compare one responsibility at a time, close the reference, then implement the idea in your own code. Needing help is not a reason to abandon the experiment.</p>
+<section aria-labelledby="hints"><h2 id="hints">Progressive hints</h2>
+<details><summary>Hint 1</summary>
+<p>Track a position in the stream, not the number of recv calls. Headers end at CRLF; payloads end after a validated byte count. Retain all bytes beyond the current frame for the next request.</p>
+</details>
+<details><summary>Hint 2</summary>
+<p>After validating a bulk length n, read exactly n bytes. Python fragment, where reader is your connection&#x27;s Reader:</p>
+<pre><code>payload = reader.exact(n)
+terminator = reader.exact(2)</code></pre>
+<p>Rust fragment, where reader is the persistent buffered reader:</p>
+<pre><code>use std::io::Read;
+let mut payload = vec![0u8; n];
+reader.read_exact(&amp;mut payload)?;
+let mut terminator = [0u8; 2];
+reader.read_exact(&amp;mut terminator)?;</code></pre>
+<p>Reader.exact is a helper you implement, not a socket method: refill until enough bytes exist, preserve the suffix, and signal EOF if necessary. In both languages require the terminator to equal CRLF. The Rust fragment assumes an io::Result context; map I/O failures into your parser&#x27;s disconnected outcome.</p>
+</details>
+<details><summary>Hint 3</summary>
+<p>Keep the same buffer across the connection&#x27;s request loop. Validate canonical decimal headers and their bounds before allocation, including bounded header growth. On EOF mid-frame close without replying; on invalid framing send the protocol error then close. Only after a complete array exists should dispatch check PING/ECHO arity. A command error must not discard the next pipelined frame.</p>
+</details>
+</section></main><footer>Original offline exercise · redis-server 0.1.0 · Python and Rust · hand-authored SVG</footer></body></html>

@@ -1,0 +1,185 @@
+use std::io::{self, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::process::ExitCode;
+
+const PROTOCOL_ERROR: &[u8] = b"-ERR protocol error\r\n";
+const ARITY_ERROR: &[u8] = b"-ERR wrong number of arguments\r\n";
+
+#[derive(Debug)]
+enum FrameError {
+    Protocol,
+    Disconnected,
+}
+
+fn exact(reader: &mut impl Read, output: &mut [u8]) -> Result<(), FrameError> {
+    reader
+        .read_exact(output)
+        .map_err(|_| FrameError::Disconnected)
+}
+
+fn byte(reader: &mut impl Read) -> Result<u8, FrameError> {
+    let mut output = [0];
+    exact(reader, &mut output)?;
+    Ok(output[0])
+}
+
+fn length(reader: &mut impl Read, maximum: usize) -> Result<usize, FrameError> {
+    let first = byte(reader)?;
+    if !first.is_ascii_digit() {
+        return Err(FrameError::Protocol);
+    }
+    let mut value = usize::from(first - b'0');
+    let mut digits = 1;
+    loop {
+        let next = byte(reader)?;
+        if next == b'\r' {
+            if byte(reader)? != b'\n' || value > maximum {
+                return Err(FrameError::Protocol);
+            }
+            return Ok(value);
+        }
+        // Five digits suffice for every allowed length. Bound arithmetic and
+        // reading before accepting more digits, including malicious long lines.
+        if !next.is_ascii_digit() || first == b'0' || digits == 5 {
+            return Err(FrameError::Protocol);
+        }
+        value = value * 10 + usize::from(next - b'0');
+        digits += 1;
+        if value > maximum {
+            return Err(FrameError::Protocol);
+        }
+    }
+}
+
+fn frame(reader: &mut impl Read) -> Result<Vec<Vec<u8>>, FrameError> {
+    if byte(reader)? != b'*' {
+        return Err(FrameError::Protocol);
+    }
+    let count = length(reader, 16)?;
+    if count == 0 {
+        return Err(FrameError::Protocol);
+    }
+    let mut args = Vec::with_capacity(count);
+    for _ in 0..count {
+        if byte(reader)? != b'$' {
+            return Err(FrameError::Protocol);
+        }
+        let size = length(reader, 65_536)?;
+        let mut argument = vec![0; size];
+        exact(reader, &mut argument)?;
+        let mut ending = [0; 2];
+        exact(reader, &mut ending)?;
+        if ending != *b"\r\n" {
+            return Err(FrameError::Protocol);
+        }
+        args.push(argument);
+    }
+    Ok(args)
+}
+
+enum Reply {
+    Static(&'static [u8]),
+    Bulk(Vec<u8>),
+}
+
+impl Reply {
+    fn write(self, stream: &mut TcpStream) -> io::Result<()> {
+        match self {
+            Self::Static(bytes) => stream.write_all(bytes),
+            Self::Bulk(bytes) => {
+                write!(stream, "${}\r\n", bytes.len())?;
+                stream.write_all(&bytes)?;
+                stream.write_all(b"\r\n")
+            }
+        }
+    }
+}
+
+fn execute(mut args: Vec<Vec<u8>>) -> Reply {
+    if args[0].eq_ignore_ascii_case(b"PING") {
+        return if args.len() == 1 {
+            Reply::Static(b"+PONG\r\n")
+        } else {
+            Reply::Static(ARITY_ERROR)
+        };
+    }
+    if args[0].eq_ignore_ascii_case(b"ECHO") {
+        return if args.len() == 2 {
+            Reply::Bulk(args.remove(1))
+        } else {
+            Reply::Static(ARITY_ERROR)
+        };
+    }
+    Reply::Static(b"-ERR unknown command\r\n")
+}
+
+fn serve(mut stream: TcpStream) -> io::Result<()> {
+    // BufReader retains bytes beyond the current frame for pipelined requests.
+    // No socket read occurs while shared state is locked.
+    let mut reader = BufReader::new(stream.try_clone()?);
+    loop {
+        let args = match frame(&mut reader) {
+            Ok(args) => args,
+            Err(FrameError::Disconnected) => return Ok(()),
+            Err(FrameError::Protocol) => {
+                stream.write_all(PROTOCOL_ERROR)?;
+                return Ok(());
+            }
+        };
+        let reply = execute(args);
+        reply.write(&mut stream)?;
+    }
+}
+
+fn run() -> io::Result<u8> {
+    let listener = match listen()? {
+        Some(listener) => listener,
+        None => return Ok(2),
+    };
+    for connection in listener.incoming() {
+        let _ = serve(connection?);
+    }
+    Ok(0)
+}
+
+fn port_argument() -> Option<u16> {
+    // Skip argv[0] before decoding: executable paths may contain native bytes.
+    let mut args = std::env::args_os().skip(1);
+    if args.next()?.as_os_str() != "--port" {
+        return None;
+    }
+    let port = args.next()?.into_string().ok()?;
+    if args.next().is_some() || port.is_empty() || !port.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    port.parse().ok()
+}
+
+fn listen() -> io::Result<Option<TcpListener>> {
+    let port = match port_argument() {
+        Some(port) => port,
+        None => {
+            eprintln!("tinyredis: usage: tinyredis --port PORT (0..65535)");
+            return Ok(None);
+        }
+    };
+    let listener = TcpListener::bind(("127.0.0.1", port))?;
+    let mut output = io::stdout().lock();
+    writeln!(
+        output,
+        "LISTENING 127.0.0.1:{}",
+        listener.local_addr()?.port()
+    )?;
+    output.flush()?;
+    Ok(Some(listener))
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(code) => ExitCode::from(code),
+        Err(error) => {
+            eprintln!("tinyredis: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}

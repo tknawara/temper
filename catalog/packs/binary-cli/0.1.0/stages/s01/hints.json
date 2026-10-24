@@ -1,5 +1,0 @@
-[
-  "Which input values would become different if you treated stdin as lines or Unicode text? Include an empty stream in your mental examples.",
-  "Python exposes binary streams through sys.stdin.buffer and sys.stdout.buffer. Rust uses std::io::Read and std::io::Write on locked stdin/stdout. Keep bytes separate from argument errors.",
-  "Read through EOF (Rust: read_to_end into Vec<u8>) and write all bytes (Rust: write_all). Text print functions add presentation behavior you do not need."
-]

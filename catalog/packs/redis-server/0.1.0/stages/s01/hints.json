@@ -1,0 +1,5 @@
+[
+  "Keep two lifetimes in mind: the listener survives many clients; each connected socket serves one conversation. The readiness line goes to stdout, but PONG goes to that connected socket.",
+  "Use complete-write operations rather than assuming one write sends everything. Python (client is the accepted socket):\n```python\nclient.sendall(b\"+PONG\\r\\n\")\n```\nRust (stream is the accepted TcpStream, inside an io::Result-returning function):\n```rust\nuse std::io::Write;\nstream.write_all(b\"+PONG\\r\\n\")?;\n```\nThese handle partial writes. They do not parse the request for you; send the response only after recognizing the valid PING frame.",
+  "Accumulate all fourteen request bytes before examining the four command bytes. Compare the command using ASCII case-insensitive matching. A disconnect or failed client write should return to accepting another client, not end the listener. Keep the starter's flushed readiness handshake unchanged."
+]

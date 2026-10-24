@@ -79,7 +79,7 @@ directory rather than historical handover output:
 
 ```sh
 python3 tools/render_failure_gallery.py \
-  --pack catalog/packs/git-loose-objects/0.1.0 \
+  --pack catalog/packs/git-loose-objects/0.2.0 \
   --evidence /tmp/temper-pack-qualification \
   --output /tmp/temper-failure-gallery.html
 ```

@@ -32,6 +32,7 @@ completion without inventing a next-stage link.
 Lesson pages, their diagrams, and diagnostic galleries automatically follow your
 system/browser light or dark preference. No JavaScript or external assets are
 needed; both themes retain the same lesson content and navigation.
+Dark surfaces use neutral charcoal, soft text and restrained blue/amber accents.
 
 Use `--profile python` for Python practice. `doctor` checks the default Rust
 prerequisites too; an absent Cargo installation does not prevent an explicitly
@@ -43,12 +44,22 @@ selected Python exercise from running.
 | --- | ---: | --- | --- |
 | `binary-cli` | 2 | Preserve opaque bytes; validate a big-endian length-prefixed frame before emitting output | Rust, Python |
 | `git-loose-objects` | 5 | Repository initialization, Git blob IDs, compressed storage, binary reads, corruption detection | Rust, Python |
+| `redis-server` | 5 | RESP byte streams, binary-safe key/value state, concurrent clients, atomic increments and monotonic expiry | Rust, Python |
 
 Both profiles have cumulative solutions, meaningful starter/next-stage negative
 controls, deliberately faulty implementations, and independent oracle checks.
 Digest-bound author receipts live in `catalog/qualifications/`, outside the pack
 bytes they identify. `catalog list` distinguishes recorded qualification from a
 profile merely declaring that qualification is required.
+
+Git and Bytepipe's refreshed teaching editions are version `0.2.0`; Redis starts
+at `0.1.0`. Existing workspaces keep their pinned content and are not overwritten.
+To read a new edition while keeping earlier work intact, choose a fresh directory:
+
+```sh
+temper start git-loose-objects --profile rust --dir ~/practice/git-refreshed
+temper start redis-server --profile rust --dir ~/practice/tinyredis
+```
 
 The Git Rust profile uses locked `sha1` and `flate2` dependencies. Populate its
 Cargo download cache once, outside a test attempt:
@@ -59,8 +70,9 @@ cargo fetch --locked --manifest-path ~/practice/my-git/Cargo.toml
 ```
 
 Exercise builds then use `--locked --offline` and an artifact directory separate
-from the captured source. The binary CLI Rust profile uses only the standard
-library.
+from the captured source. Bytepipe and Redis Rust profiles use only the standard
+library. Practising Redis does not require Redis itself; its independent author
+qualification oracle uses the real `redis-server` supplied by the pinned tooling image.
 
 ## Keep a useful breadcrumb
 
@@ -79,6 +91,10 @@ overwriting your work. `solution show` displays the selected stage's complete
 source and explanation read-only. Status offers an explicit assisted-first
 review heuristic, not a mastery score or a spaced-repetition guarantee. Session
 length defaults to 30 minutes; it does not control stage completion.
+Use `temper hint --level 2` or `--level 3` for progressively stronger explanations
+and Rust/Python snippets. Repeating plain `temper hint` keeps level 1. A complete
+solution is available with `temper solution show --profile rust` (or `python`),
+with a walkthrough and no changes to the learner's source files.
 
 ## Integrity and local evidence
 
@@ -144,9 +160,11 @@ review evidence is also required: `./dev/gate review-template` describes
 `.temper/review.json`. Rerunning `qualify` reuses only matching, intact, unexpired
 receipts; `.temper/qualification.json` is the final acceptance record.
 
-Use `TEMPER_ARTIFACT_DIR` to relocate release exports when the archive disk is
-available. The future HDD is not assumed present, formatted, or mounted. Storage
-identity and admission remain owned by the shared infrastructure configuration.
+Use `TEMPER_ARTIFACT_DIR` to choose a release-export directory. Retain completed
+release bundles and their qualification evidence on the owner's archive disk;
+keep active builds and caches on the NVMe. Do not assume an archive disk is
+mounted or writable. Storage identity and admission remain owned by the shared
+infrastructure configuration.
 
 Published binaries and checksums are available from
 [GitHub Releases](https://github.com/tknawara/temper/releases). Publication is a

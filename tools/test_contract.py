@@ -19,7 +19,18 @@ from urllib.request import Request, urlopen
 import catalog_tool as c
 
 ROOT = Path(__file__).resolve().parents[1]
-PACK = ROOT / "catalog/packs/git-loose-objects/0.1.0"
+PACK_PATHS = {
+    c.read_json(ROOT / "catalog" / entry["path"] / "pack.json")["id"]: ROOT
+    / "catalog"
+    / entry["path"]
+    for entry in c.read_json(ROOT / "catalog/catalog.json")["packs"]
+}
+PACK = PACK_PATHS["git-loose-objects"]
+RUST_ARTIFACTS = {
+    "binary-cli": "bytepipe",
+    "git-loose-objects": "tinygit",
+    "redis-server": "tinyredis",
+}
 
 
 class ContractTests(unittest.TestCase):
@@ -66,13 +77,13 @@ class ContractTests(unittest.TestCase):
             ][0]
         )
 
-    def test_native_author_request_executes_both_pack_adapters(self):
+    def test_native_author_request_executes_catalog_adapters(self):
         with tempfile.TemporaryDirectory(prefix="temper-native-contract-") as directory:
             parent = Path(directory) / os.fsdecode(b"opaque-\xff-{run}")
             parent.mkdir()
-            for pack_id in ("binary-cli", "git-loose-objects"):
+            for pack_id in RUST_ARTIFACTS:
                 pack = parent / pack_id
-                shutil.copytree(ROOT / "catalog/packs" / pack_id / "0.1.0", pack)
+                shutil.copytree(PACK_PATHS[pack_id], pack)
                 manifest = c.load_pack(pack)
                 stage = manifest["stages"][0]
                 for profile in ("python", "rust"):
@@ -120,9 +131,9 @@ class ContractTests(unittest.TestCase):
 
     def test_native_compiler_configuration_is_explicitly_rejected(self):
         with tempfile.TemporaryDirectory(prefix="temper-native-config-") as directory:
-            for pack_id in ("binary-cli", "git-loose-objects"):
+            for pack_id, executable in RUST_ARTIFACTS.items():
                 with self.subTest(pack=pack_id):
-                    pack = ROOT / "catalog/packs" / pack_id / "0.1.0"
+                    pack = PACK_PATHS[pack_id]
                     environment = dict(
                         os.environ, CARGO_HOME=os.fsdecode(b"/tmp/unsupported-\xff")
                     )
@@ -139,7 +150,6 @@ class ContractTests(unittest.TestCase):
                         text=True,
                     )
                     self.assertNotEqual(completed.returncode, 0)
-                    executable = "bytepipe" if pack_id == "binary-cli" else "tinygit"
                     self.assertFalse((Path(directory) / pack_id / executable).exists())
 
     def test_compiler_configuration_remains_effective(self):
@@ -148,11 +158,8 @@ class ContractTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory(prefix="temper-compiler-flags-") as directory:
             root = Path(directory)
-            for pack_id, executable in (
-                ("binary-cli", "bytepipe"),
-                ("git-loose-objects", "tinygit"),
-            ):
-                pack = ROOT / "catalog/packs" / pack_id / "0.1.0"
+            for pack_id, executable in RUST_ARTIFACTS.items():
+                pack = PACK_PATHS[pack_id]
                 source = root / pack_id
                 shutil.copytree(pack / "solutions/rust/s01", source)
                 (source / "src/main.rs").write_text(

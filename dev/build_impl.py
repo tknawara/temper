@@ -158,7 +158,7 @@ def builder_command(
 
 
 def tooling_inputs(root: Path) -> dict[str, str]:
-    starter = root / "catalog/packs/git-loose-objects/0.1.0/starters/rust"
+    starter = root / "catalog/packs/git-loose-objects/0.2.0/starters/rust"
     paths = [
         root / "Dockerfile",
         root / ".dockerignore",
