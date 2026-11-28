@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 414" width="920" height="414" role="img" aria-labelledby="title desc"><title id="title">Search and filter the catalogue</title><desc id="desc">The ten-card seed contains three matches for trees. Each result shows tags, judge, kind and time estimate.</desc>
+<rect width="920" height="414" rx="8" fill="#14191f"/><path d="M0 48H920M0 364H920" stroke="#384651"/>
+<text x="24" y="31" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="19" font-weight="700" fill="#86d9c1">temper</text>
+<text x="144" y="31" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#aab9c6">Today</text>
+<text x="236" y="31" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="700" fill="#edf1f5">Catalogue</text>
+<path d="M236 46h90" stroke="#86d9c1" stroke-width="3"/>
+<text x="370" y="31" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#aab9c6">Progress</text>
+<text x="642" y="31" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="15" font-weight="400" fill="#aab9c6">3 matches</text>
+<text x="26" y="85" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="22" font-weight="700" fill="#edf1f5">Search   trees</text>
+<text x="26" y="118" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#aab9c6">Title</text>
+<text x="460" y="118" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#aab9c6">Source</text>
+<text x="632" y="118" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#aab9c6">Kind / time</text>
+<rect x="18" y="143" width="884" height="32" rx="3" fill="#253d3c"/>
+<text x="26" y="164" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="700" fill="#edf1f5">›  Kefa and Park</text>
+<text x="460" y="164" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#edf1f5">Codeforces</text>
+<text x="632" y="164" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#edf1f5">Short  ·  25–35 min</text>
+<text x="56" y="190" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#86d9c1">trees   DFS   path state</text>
+<text x="26" y="233" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="700" fill="#edf1f5">   Subordinates</text>
+<text x="460" y="233" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#edf1f5">CSES</text>
+<text x="632" y="233" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#edf1f5">Short  ·  20–30 min</text>
+<text x="56" y="259" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#86d9c1">trees   postorder</text>
+<text x="26" y="301" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="700" fill="#edf1f5">   Tree Matching</text>
+<text x="460" y="301" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#edf1f5">CSES</text>
+<text x="632" y="301" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#edf1f5">Short  ·  35–45 min</text>
+<text x="56" y="327" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#86d9c1">trees   DP   postorder</text>
+<text x="24" y="395" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="15" font-weight="400" fill="#aab9c6">Type to filter    ↑↓ Select    Enter Open    Esc Clear / Back    ? Keys</text>
+</svg>

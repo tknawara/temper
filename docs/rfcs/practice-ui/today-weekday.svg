@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 414" width="920" height="414" role="img" aria-labelledby="title desc"><title id="title">Weekday plan</title><desc id="desc">Vacation is selected. A due LeetCode recall is optional. The daily screen conceals topic tags.</desc>
+<rect width="920" height="414" rx="8" fill="#14191f"/><path d="M0 48H920M0 364H920" stroke="#384651"/>
+<text x="24" y="31" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="19" font-weight="700" fill="#86d9c1">temper</text>
+<text x="144" y="31" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="700" fill="#edf1f5">Today</text>
+<path d="M144 46h50" stroke="#86d9c1" stroke-width="3"/>
+<text x="236" y="31" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#aab9c6">Catalogue</text>
+<text x="370" y="31" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#aab9c6">Progress</text>
+<text x="642" y="31" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="15" font-weight="400" fill="#aab9c6">Fri 27 Nov  ·  35 min</text>
+<text x="26" y="92" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="23" font-weight="700" fill="#edf1f5">Short session</text>
+<text x="26" y="127" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#aab9c6">One main problem and one optional recall</text>
+<rect x="18" y="163" width="884" height="32" rx="3" fill="#253d3c"/>
+<text x="26" y="184" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="700" fill="#edf1f5">›  Vacation</text>
+<text x="530" y="184" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#edf1f5">AtCoder       20–25 min</text>
+<text x="56" y="216" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#aab9c6">Fresh problem from your selected track.</text>
+<text x="26" y="276" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="700" fill="#edf1f5">   Maximize Consecutive Elements</text>
+<text x="530" y="276" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#edf1f5">LeetCode      10 min</text>
+<text x="56" y="307" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="17" font-weight="400" fill="#aab9c6">Recall due today. Last attempt used a hint.</text>
+<text x="24" y="395" font-family="DejaVu Sans Mono,Liberation Mono,monospace" font-size="15" font-weight="400" fill="#aab9c6">↑↓ Select    Enter Open    m Change session    / Catalogue    ? Keys    q Quit</text>
+</svg>
